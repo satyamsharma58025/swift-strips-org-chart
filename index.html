@@ -68,7 +68,7 @@ body{margin:0;overflow:hidden;background:var(--bg0);color:var(--ink);
   font-family:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* iridescent ground behind the glass */
@@ -114,14 +114,15 @@ button{cursor:pointer}
 .grow{flex:1}
 .search{position:relative;display:flex;align-items:center;flex:0 1 300px;min-width:0}
 .search svg{position:absolute;left:11px;color:var(--faint);pointer-events:none}
-.search input{width:100%;height:36px;border-radius:999px;border:1px solid var(--field-edge);background:var(--field);padding:0 62px 0 34px;outline-offset:0}
+.search input{width:100%;height:40px;border-radius:999px;border:1px solid var(--field-edge);background:var(--field);padding:0 74px 0 34px;outline-offset:0;transition:border-color .15s,box-shadow .15s,background .15s}
+.search:focus-within input{border-color:color-mix(in srgb,var(--focus) 55%,var(--field-edge));background:var(--g-a);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 12%,transparent)}
 .search input::placeholder{color:var(--faint)}
 .search .cnt{position:absolute;right:12px;font-family:var(--mono);font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .btns{display:flex;align-items:center;gap:6px}
-.ib,.pill{height:36px;border-radius:999px;border:1px solid var(--field-edge);background:var(--field);display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--ink);transition:background .15s,transform .1s}
+.ib,.pill{height:40px;border-radius:999px;border:1px solid var(--field-edge);background:var(--field);display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--ink);transition:background .15s,transform .1s,border-color .15s,box-shadow .15s}
 .ib{width:36px;padding:0}
 .pill{padding:0 14px;font-weight:600;font-size:13px;white-space:nowrap}
-.ib:hover,.pill:hover{background:color-mix(in srgb,var(--field) 60%,var(--g-hi))}
+.ib:hover,.pill:hover{background:color-mix(in srgb,var(--field) 60%,var(--g-hi));border-color:color-mix(in srgb,var(--focus) 22%,var(--field-edge));box-shadow:0 4px 12px -8px var(--g-shadow)}
 .ib:active,.pill:active{transform:scale(.96)}
 .ib:disabled{opacity:.35;cursor:default}
 .pill.on,.pill.solid{background:var(--btn);border-color:transparent;color:var(--btn-ink)}
@@ -145,7 +146,7 @@ button{cursor:pointer}
 .panel{position:absolute;border-radius:30px;background:var(--panel);border:1px solid var(--panel-edge);
   box-shadow:inset 0 1px 0 var(--g-hi),0 20px 40px -24px var(--g-shadow);
   -webkit-backdrop-filter:blur(8px) saturate(1.4);backdrop-filter:blur(8px) saturate(1.4)}
-.panel b{position:absolute;left:18px;top:9px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.panel b{position:absolute;left:16px;top:10px;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap;background:color-mix(in srgb,var(--bg1) 72%,transparent);border:1px solid var(--panel-edge);border-radius:999px;padding:5px 9px;box-shadow:0 3px 10px -6px var(--g-shadow)}
 .panel b span{color:var(--muted);font-weight:600;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--field);border:1px solid var(--field-edge);font-variant-numeric:tabular-nums}
 .card{position:absolute;border-radius:var(--r,18px);display:flex;align-items:center;gap:var(--gp,10px);padding:0 var(--pd,12px);text-align:left;user-select:none;-webkit-user-select:none;
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) var(--ta,16%),var(--g-a)),color-mix(in srgb,var(--tc) var(--tb,5%),var(--g-b)));
@@ -154,11 +155,15 @@ button{cursor:pointer}
   transition:opacity .2s,transform .15s,box-shadow .2s;cursor:pointer}
 /* seniority = elevation, size, tint and weight. Team cards recede, executives lead. */
 .card.t-exec{--r:26px;--pd:18px;--gp:16px;--ta:30%;--tb:10%;--bl:22px;--sy:26px;--sb:56px;border-color:color-mix(in srgb,var(--tc) 55%,var(--g-edge))}
+.card.t-exec.md-card,.card.t-exec.ceo-card{--r:30px;--pd:20px;--gp:18px;--ta:34%;--tb:12%;--bl:24px;--sy:30px;--sb:64px}
+.card.t-exec.md-card{border-color:color-mix(in srgb,#D98A1B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #D98A1B,inset 0 1px 0 var(--g-hi),0 28px 60px -16px var(--g-shadow)}
+.card.t-exec.ceo-card{border-color:color-mix(in srgb,#16834B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #16834B,inset 0 1px 0 var(--g-hi),0 28px 60px -16px var(--g-shadow)}
 .card.t-head{--r:22px;--pd:16px;--gp:13px;--ta:24%;--tb:8%;--bl:20px;--sy:20px;--sb:44px;border-color:color-mix(in srgb,var(--tc) 45%,var(--g-edge))}
-.card.t-senior{--r:19px;--pd:13px;--gp:11px;--ta:18%;--tb:5%;--sy:12px;--sb:28px}
+.card.t-senior{--r:20px;--pd:15px;--gp:12px;--ta:22%;--tb:8%;--sy:15px;--sb:32px;border-left:3px solid color-mix(in srgb,var(--tc) 72%,var(--g-edge))}
 .card.t-team{--r:15px;--pd:11px;--gp:9px;--ta:3%;--tb:1%;--bl:8px;--sy:6px;--sb:14px;border-color:color-mix(in srgb,var(--g-edge) 55%,transparent)}
 .card::before{background:radial-gradient(130px 90px at var(--mx,20%) var(--my,0%),rgba(255,255,255,.55),transparent 70%),linear-gradient(158deg,rgba(255,255,255,.4),rgba(255,255,255,0) 40%);opacity:.7}
-.card:hover{transform:translateY(-1.5px)}
+.card:hover{transform:translateY(-2px);z-index:2}
+.card:focus-visible{z-index:3;outline:3px solid var(--focus);outline-offset:4px;box-shadow:0 10px 28px -12px var(--g-shadow)}
 .card.sel{box-shadow:0 0 0 2px var(--accent),0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 18px 36px -12px var(--g-shadow)}
 .card.dim{opacity:.22}
 .card.hit{box-shadow:0 0 0 2px var(--focus),0 0 0 6px color-mix(in srgb,var(--focus) 25%,transparent)}
@@ -166,13 +171,14 @@ button{cursor:pointer}
   background:linear-gradient(150deg,color-mix(in srgb,var(--tc) 72%,#fff),var(--tc));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 6px -1px color-mix(in srgb,var(--tc) 60%,transparent)}
 .card.t-exec .av{width:56px;height:56px;font-size:19px}
 .card.t-head .av{width:46px;height:46px;font-size:15px}
-.card.t-senior .av{width:36px;height:36px;font-size:12.5px}
+.card.t-senior .av{width:42px;height:42px;font-size:14px}
 .card.t-team .av{width:28px;height:28px;font-size:10.5px;font-weight:600;background:linear-gradient(150deg,color-mix(in srgb,var(--tc) 60%,#fff),color-mix(in srgb,var(--tc) 85%,#000))}
 .tx{display:flex;flex-direction:column;min-width:0;flex:1;position:relative;z-index:1}
 .ti{font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exec-kicker{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--tc);white-space:nowrap}
 .nm{font-size:13.5px;font-weight:650;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.t-exec .nm{font-size:21px;font-weight:700;letter-spacing:-.018em}.t-head .nm{font-size:16.5px;font-weight:700;letter-spacing:-.012em}.t-senior .nm{font-size:14.5px;font-weight:650}.t-team .nm{font-size:13px;font-weight:500}
-.t-exec .ti{font-size:10.5px;color:var(--tc)}.t-head .ti{font-size:10px;color:var(--tc)}.t-senior .ti{color:color-mix(in srgb,var(--tc) 80%,var(--muted))}.t-team .ti{font-size:9px;color:var(--muted)}
+.t-exec .nm{font-size:21px;font-weight:700;letter-spacing:-.018em}.t-head .nm{font-size:16.5px;font-weight:700;letter-spacing:-.012em}.t-senior .nm{font-size:15px;font-weight:700;letter-spacing:-.008em}.t-team .nm{font-size:13px;font-weight:500}
+.t-exec .ti{font-size:10.5px;color:var(--tc)}.t-head .ti{font-size:10px;color:var(--tc)}.t-senior .ti{font-weight:600;letter-spacing:.05em;color:color-mix(in srgb,var(--tc) 85%,var(--muted))}.t-team .ti{font-size:9px;color:var(--muted)}
 .t-exec .ph,.t-head .ph{font-size:12.5px}.t-team .ph{font-size:11px;color:var(--muted)}
 .nm.vac{font-weight:500;font-style:italic;color:var(--faint)}
 .ph{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -188,9 +194,9 @@ button{cursor:pointer}
 
 /* dock + controls */
 .dock{position:fixed;z-index:15;left:max(16px,env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:22px;max-width:calc(100% - 32px - 214px)}
-.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:1px}
+.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:2px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid transparent;background:transparent;font-size:12.5px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip{flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid transparent;background:transparent;font-size:12.5px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;scroll-snap-align:start}
 .chip em{font-style:normal;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
 .chip.on{background:var(--btn);color:var(--btn-ink);box-shadow:0 6px 16px -8px var(--g-shadow)}.chip.on em{color:inherit;opacity:.65}
 .chip:hover,.chip:focus-visible{background:var(--g-hi);color:var(--ink);box-shadow:0 4px 12px -6px var(--g-shadow)}
@@ -203,6 +209,7 @@ button{cursor:pointer}
 
 /* sheets */
 .sheet{position:fixed;z-index:25;right:max(16px,env(safe-area-inset-right));top:calc(100px + env(safe-area-inset-top,0px));max-height:calc(100% - 196px);width:352px;border-radius:26px;padding:16px;overflow:auto;background:linear-gradient(145deg,color-mix(in srgb,var(--bg1) 82%,transparent),color-mix(in srgb,var(--bg1) 68%,transparent));overscroll-behavior:contain;animation:rise .22s ease-out}
+.sheet.leader-md{border-top:3px solid #D98A1B}.sheet.leader-ceo{border-top:3px solid #16834B}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 .sheet > *{position:relative;z-index:1}
 .ins-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
@@ -214,7 +221,7 @@ button{cursor:pointer}
 .rows div{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start;font-size:13px}
 .rows dt{color:var(--muted);font-size:12px;padding-top:1px}
 .rows dd{margin:0;min-width:0;overflow-wrap:anywhere}
-.link{border:0;background:none;padding:0;color:var(--focus);font-weight:600;text-align:left}
+.link{border:0;background:none;padding:0;color:var(--focus);font-weight:600;text-align:left;border-radius:4px}
 .link:hover{text-decoration:underline}
 .kids{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .kids .link{background:var(--field);border:1px solid var(--field-edge);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--ink)}
@@ -231,7 +238,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 .pill.danger{color:#D63B2F;border-color:color-mix(in srgb,#D63B2F 40%,transparent)}
 .pill.danger.arm{background:#D63B2F;color:#fff;border-color:transparent}
 .hint{font-size:12px;color:var(--muted);margin:0 0 12px}
-.menu{background:linear-gradient(145deg,color-mix(in srgb,var(--bg1) 82%,transparent),color-mix(in srgb,var(--bg1) 68%,transparent));position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right));top:calc(100px + env(safe-area-inset-top,0px));width:292px;border-radius:24px;padding:16px;animation:rise .18s ease-out}
+.menu{background:linear-gradient(145deg,color-mix(in srgb,var(--bg1) 90%,transparent),color-mix(in srgb,var(--bg1) 78%,transparent));position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right));top:calc(100px + env(safe-area-inset-top,0px));width:292px;border-radius:24px;padding:16px;animation:rise .18s ease-out;box-shadow:0 24px 64px -24px var(--g-shadow)}
 .menu > *{position:relative;z-index:1}
 .menu h3{margin:0 0 10px;font-size:13px;font-weight:700}
 .menu .list{display:grid;gap:6px;margin-top:12px}
@@ -239,7 +246,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 .menu small{display:block;margin-top:12px;color:var(--muted);font-size:11.5px;line-height:1.45}
 .chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);font-weight:500;margin-top:2px}
 .chk input{width:16px;height:16px;accent-color:var(--accent)}
-.toast{position:fixed;z-index:50;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;animation:rise .2s ease-out;max-width:calc(100% - 32px)}
+.toast{position:fixed;z-index:50;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;animation:rise .2s ease-out;max-width:calc(100% - 32px);box-shadow:0 12px 32px -12px var(--g-shadow)}
 .toast > span{position:relative;z-index:1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
@@ -261,7 +268,19 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
   .sheet{left:16px;right:16px;width:auto;top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-height:56%}
   .menu{left:16px;right:16px;width:auto}
   .pill .lbl{display:none}
-  .pill{padding:0;width:36px}
+  .pill{padding:0;width:40px;height:40px}
+}
+@media (max-width:560px){
+  .bar{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));border-radius:22px}
+  .brand{gap:8px;padding-right:10px}
+  .brand h1{font-size:14px}
+  .mark{width:38px;height:38px}
+  .btns{gap:3px}
+  .btns .sep{display:none}
+  .dock{left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 16px);padding:5px 6px}
+  .zoom{right:8px;bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+  .sheet{left:8px;right:8px;bottom:calc(62px + env(safe-area-inset-bottom,0px));max-height:58%;border-radius:22px;padding:14px}
+  .menu{left:8px;right:8px;top:calc(92px + env(safe-area-inset-top,0px));max-height:calc(100% - 116px);overflow:auto;border-radius:22px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -280,14 +299,14 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
   <div class="grow"></div>
   <label class="search"><span class="sr">Search people and roles</span>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search people or roles" autocomplete="off" spellcheck="false"><span class="cnt" id="cnt"></span></label>
+    <input id="q" type="search" placeholder="Search people or roles · /" autocomplete="off" spellcheck="false" aria-controls="cards" aria-keyshortcuts="/"><span class="cnt" id="cnt" role="status" aria-live="polite" aria-atomic="true"></span></label>
   <div class="btns">
     <div class="status" id="status" role="status"><i></i><span>Saved</span></div>
     <span class="sep"></span>
     <button class="ib" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="ib" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-    <button class="pill" id="editBtn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lbl">Edit</span></button>
-    <button class="pill solid" id="expBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="lbl">Export</span></button>
+    <button class="pill" id="editBtn" title="Edit chart" aria-label="Edit chart" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lbl">Edit</span></button>
+    <button class="pill solid" id="expBtn" title="Export and backup" aria-label="Export and backup" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="lbl">Export</span></button>
     <button class="ib" id="themeBtn" title="Switch to dark theme" aria-label="Switch to dark theme"><svg class="theme-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.1 15.2A8.5 8.5 0 0 1 8.8 3.9 8.5 8.5 0 1 0 20.1 15.2Z"/></svg><svg class="theme-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l-1.4 1.4M17.7 6.3l-1.4 1.4"/></svg></button>
   </div>
 </header>
@@ -297,7 +316,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 </main>
 
 <nav class="dock glass" aria-label="Departments"><div class="legend" id="legend"></div><div class="chips" id="chips"></div></nav>
-<div class="zoom glass"><button class="ib" id="zout" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button><div class="lvl" id="lvl">100%</div><button class="ib" id="zin" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="fit" aria-label="Fit chart to screen" title="Fit to screen (F)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div class="zoom glass" role="group" aria-label="Chart zoom controls"><button class="ib" id="zout" aria-label="Zoom out" title="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button><div class="lvl" id="lvl">100%</div><button class="ib" id="zin" aria-label="Zoom in" title="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="fit" aria-label="Fit chart to screen" title="Fit to screen (F)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 
 <aside class="sheet glass" id="sheet" hidden aria-label="Details"></aside>
 
@@ -329,80 +348,73 @@ var TIER={
   team:{label:'Team',w:196,h:58,c:'#6A7BA6'},
   unit:{label:'Function',w:276,h:46,c:'#6A6E92'}
 };
-/* ---------- seed data (from organization_structure_new.xls) ---------- */
+/* ---------- curated leadership chart from Master Data Swift-HR-final.xlsx ---------- */
 var SEED=[
  ['md',null,'exec','Managing Director','Jawahar Lal Vig',''],
  ['dir','md','exec','Director','Shruti Vig','',{side:'l'}],
  ['ceo','md','exec','CEO','Shaurya Vig',''],
- ['ea','ceo','senior','EA to CEO','Sushmita Mukherjee','7903066993',{side:'l',mode:'v'}],
- ['deo','ea','team','Data Entry Operator','Sneha','9973913178'],
- ['hr','ceo','head','HR','Ravi Anand','',{side:'r',mode:'v'}],
+ ['ea','ceo','senior','EA to CEO','Sushmita Mukherjee','',{side:'l',mode:'v'}],
+ ['hr','plant','senior','HR Assistant','Ravi Anand','',{mode:'v',group:1,dept:'Human Resources'}],
+ ['admin','hr','senior','HR Administrator','Sonu Nishad',''],
  ['sec','hr','unit','Security','',''],
  ['saf','hr','unit','Safety','',''],
- ['plant','ceo','head','Plant Head','Yogesh Tomar',''],
- ['qc','plant','senior','Quality Counsellor','Sourabh Mishra','',{side:'l'}],
- ['s5','plant','senior','5S Executive','Sonu Nishad','',{side:'r'}],
- ['pmo','plant','unit','Process Management Office','','',{gap:56,lvl:84}],
- /* Accounts */
- ['acc','pmo','head','HOD · Accounts','Rajeshwar Pandey','7979804212',{group:1,dept:'Accounts',mode:'v'}],
- ['dm','acc','senior','Sr. Accountant','Dev Mukherhee','8051122341'],
- ['rp','acc','senior','Sr. Accountant','Ritesh Pattanayak','8051122341'],
- /* Store & Purchase */
- ['sto','pmo','head','HOD · Store & Purchase','Chandan Kumar','8409843271',{group:1,dept:'Store & Purchase',mode:'v'}],
- ['suk','sto','senior','Sr. Supervisor','Suraj Kumar','9155239079'],
- ['mg','sto','senior','Sr. Supervisor','Manash Giri','9155239079'],
- ['dk','sto','team','Store Keeper','Dablu Kumar','9631657380'],
- /* Mechanical maintenance */
- ['mech','pmo','head','HOD · Mech. Maintenance','Ram Rekha Prasad','6294758578',{group:1,dept:'Mechanical Maint.',mode:'v'}],
- ['mm','mech','senior','Sr. Technician','Manoj Manjhi',''],
- ['jd','mech','senior','Sr. Technician','Joy Dutta',''],
- ['ps','mech','senior','Sr. Technician','Parsuram Singh',''],
- ['st','mech','team','Fitter','Sanjay Tuddu',''],
- ['ac','mech','team','Fitter','Asim Chatterjee','8649897089'],
- ['rb','mech','team','Fitter','Rahul Bauri','6206768987'],
- /* Operations & RM */
- ['ops','pmo','head','Operation & RM Head','Santosh Kumar','8250685227',{group:1,dept:'Operations & RM',mode:'h'}],
- ['om','ops','senior','Sr. Manager','Om Kumar','9162814093',{mode:'v'}],
- ['ap','om','team','Assistant','Avinash Pandey','9798129274'],
- ['fa','om','team','Supervisor','Farhan',''],
- ['ar','om','team','Supervisor','Aryan','9335654183'],
- ['gt','om','team','Supervisor','Geda Tudu','7079002534'],
- ['sp','om','team','Supervisor','Sanjay Prasad','7079002534'],
- ['rc','ops','senior','Sr. Manager','Rupesh Choudhar','8375055719',{mode:'v'}],
- ['ra','rc','team','Supervisor','Ram Ajore','7079002534'],
- ['sk','rc','team','Supervisor','Santosh Kumar','7079002534'],
- ['mk','rc','team','Supervisor','Makhan','7079002534'],
- ['gm','rc','team','Supervisor','Gollu Mahato','7079002534'],
- ['rk','rc','team','Sorter','Rohit Kumar','7079002534'],
- /* Electrical */
- ['elec','pmo','head','HOD · Electrical','Pratyush Nanda','8093556090',{group:1,dept:'Electrical',mode:'v'}],
- ['br','elec','senior','Sr. Technician','Balay Ray',''],
- ['su','elec','team','Fitter','Sunny',''],
- ['pn','elec','team','Helper','Pallab Nag',''],
- /* Production */
- ['prod','pmo','head','Incharge · Production','Satish & Dev Kumar Nag','9113722985',{group:1,dept:'Production',mode:'v'}],
- ['mp','prod','senior','Sr. Incharge','Mohar Pal',''],
- ['so','prod','team','Supervisor','Somkant',''],
- ['vk','prod','team','Supervisor','Vikash Kumar Singh',''],
- ['tm','prod','team','Supervisor','Tarun Kumar Mahato','6205669289'],
- ['pm','prod','team','Supervisor','Prakash Majhi','9234435405'],
- ['sh','prod','team','JCB Driver','Soma Hessa','8340507343'],
- ['ch','prod','team','JCB Driver','Charan',''],
- ['bh','prod','team','Forklift Driver','Bhola','9334111058'],
- ['cs','prod','team','Forklift Driver','Chitra Sen',''],
- /* Dispatch */
- ['dis','pmo','head','HOD · Dispatch','Mobin Ansari','',{group:1,dept:'Dispatch',mode:'v'}],
- ['ajk','dis','team','Supervisor','Ajay Kumar',''],
- ['amj','dis','team','Supervisor','Amarjeet',''],
- ['shq','dis','team','Supervisor (QA)','Shaheen',''],
- ['dp','dis','team','Supervisor','Deepak',''],
- ['pr','dis','team','Supervisor','Pradeep',''],
- ['ya','dis','team','Supervisor','Yadav','']
+ ['plant','ceo','head','Sr. Manager · Plant Operation','Yogesh Kumar Singh','',{group:1,dept:'Plant Operations'}],
+ ['acc','plant','head','Accounts Head','Rajeshwar Pandey','',{group:1,dept:'Accounts',mode:'v'}],
+ ['dm','acc','senior','Accountant','Dev Kumar Mukherjee',''],
+ ['rp','acc','senior','Sr. Accountant','Ritesh Kumar Pattanayak',''],
+ ['sto','plant','head','HOD · Store & Purchase','Chandan Kumar','',{group:1,dept:'Store & Purchase',mode:'v'}],
+ ['suk','sto','senior','Sr. Asst. · Store & Purchase','Suraj Ram',''],
+ ['mg','sto','senior','Supervisor · Store & Purchase','Manash Giri',''],
+ ['dablu','sto','team','Assistant · Store & Purchase','Dablu Pandit',''],
+ ['mech','plant','head','HOD · Maintenance','Pratyush Kumar Nanda','',{group:1,dept:'Maintenance',mode:'v'}],
+ ['mm','mech','senior','Sr. Technician · Maintenance','Manoj Majhi',''],
+ ['jd','mech','senior','Sr. Asst. · Mech. Maintenance','Joy Dutta',''],
+ ['rr','mech','senior','Sr. Technician · Maintenance','Ramrekha Prasad',''],
+ ['asim','mech','team','Assistant · Mechanical Maintenance','Asim Chatterjee',''],
+ ['gulam','mech','team','Technician · Hydraulic Maintenance','Gulam Gous',''],
+ ['balai','mech','team','Sr. Electrician','Balai Ray',''],
+ ['muddassar','mech','team','Assistant · Electrical Maintenance','SK Muddassar Nazar',''],
+ ['rakesh','mech','team','Welder','Rakesh Dey',''],
+ ['rahul-dey','mech','team','Welder','Rahul Dey',''],
+ ['ops','plant','head','Operation Head','Santosh Kumar Guddu','',{group:1,dept:'Operations'}],
+ ['jcb','ops','unit','JCB Engineering','','',{group:1,dept:'JCB Engineering',mode:'v'}],
+ ['sunny','jcb','senior','JCB Engineer','Sunny Kumar',''],
+ ['raw','ops','unit','Raw Material','','',{group:1,dept:'Raw Material',mode:'v'}],
+ ['rup','raw','senior','Shift Incharge · Raw Material','Rupesh Kumar Chaudhari',''],
+ ['om','raw','senior','Shift Incharge · Raw Material','Om Kumar Choudhary',''],
+ ['gt','raw','team','Supervisor · Raw Material','Geda Tudu',''],
+ ['sp','raw','team','Supervisor · Raw Material','Sanjay Kumar Prasad',''],
+ ['rk','raw','team','Supervisor · Raw Material','Rohit Kumar',''],
+ ['sf','raw','team','Supervisor · Raw Material','SK Farhan',''],
+ ['makhan','raw','team','Supervisor · Raw Material','Makhan Pramanik',''],
+ ['ramajore','raw','team','Supervisor · Raw Material','Ramajore',''],
+ ['avinash','raw','team','Assistant · Raw Material','Avinash Kumar Pandey',''],
+ ['prod','ops','unit','Production','','',{group:1,dept:'Production',mode:'v'}],
+ ['bs','prod','senior','Shift Incharge · Production','Bhumihar Satishkumar',''],
+ ['dn','prod','senior','Shift Incharge · Production','Debkumar Nag',''],
+ ['mp','prod','senior','Shift Incharge · Production','Mohar Pal Singh',''],
+ ['cr','prod','team','Supervisor · Production','Chaudhuri Raul',''],
+ ['ar','prod','team','Operation Supervisor','Abhishek Kumar Rajak',''],
+ ['tm','prod','team','Production Supervisor','Tarun Kumar Mohanta',''],
+ ['vk','prod','team','Production Supervisor','Vikash Kumar Singh',''],
+ ['sneha','prod','team','Data Entry Operator','Sneha Kumari',''],
+ ['quality','plant','senior','Quality Consultant','Sourabh Mishra','',{group:1,dept:'Quality',mode:'v'}],
+ ['shaheen','quality','team','QA & Dispatch Executive','Shaheen Perveen',''],
+ ['pradeep','quality','senior','Supervisor · Quality & Dispatch','Pradeep Yadav',''],
+ ['dis','plant','senior','Supervisor · Dispatch','MD Mobin Ansari','',{group:1,dept:'Dispatch',mode:'v'}],
+ ['imp','plant','head','Manager · Imports','Aparna Kumari','',{group:1,dept:'Imports',mode:'v'}],
+ ['ips','imp','senior','Executive · Imports','Ipsita Kabi',''],
+ ['shruti-p','imp','team','Import Assistant','Shruti Paul',''],
+ ['civil','plant','senior','Civil Engineer','Koushik Kumar Choubey','',{group:1,dept:'Civil',mode:'v'}],
+ ['aslam','civil','team','Civil Supervisor','Mohammad Aslam',''],
+ ['uma','civil','team','Civil Supervisor','Uma Shankar Singh',''],
+ ['it','plant','senior','Sr. Executive · IT','Yash Agrawal','',{group:1,dept:'IT',mode:'v'}],
+ ['satyam','it','team','Software Developer','Satyam Sharma','']
 ];
 function fromSeed(){return SEED.map(function(r){var o=r[6]||{};return {id:r[0],parent:r[1],tier:r[2],title:r[3],name:r[4]||'',phone:r[5]||'',mode:o.mode||'h',side:o.side||'',group:!!o.group,dept:o.dept||'',gap:o.gap||0,lvl:o.lvl||0,note:'',collapsed:false}})}
 
 /* ---------- state ---------- */
-var KEY='ssi-orgchart-v1', tabId=Math.random().toString(36).slice(2);
+var KEY='ssi-orgchart-v5', tabId=Math.random().toString(36).slice(2);
 var S={nodes:fromSeed(),sel:null,edit:false,q:'',tx:0,ty:0,k:1,undo:[],redo:[],moved:false,hits:[],hitI:-1};
 var $=function(s){return document.querySelector(s)};
 var stage=$('#stage'),world=$('#world'),cardsEl=$('#cards'),wires=$('#wires'),panelsEl=$('#panels'),sheet=$('#sheet');
@@ -417,8 +429,8 @@ function ini(name){var w=String(name).replace(/&/g,' ').split(/\s+/).filter(Bool
 function plain(n){return n.name?n.name:'Vacant'}
 
 /* ---------- layout ---------- */
-var G={H:32,LEVEL:60,STACK:10,INDENT:30,SIDE:48,VGAP:18,SG:12};
-function tsize(n){var t=TIER[n.tier]||TIER.team;return {w:t.w,h:t.h}}
+var G={H:60,LEVEL:80,STACK:18,INDENT:36,SIDE:64,VGAP:26,SG:20};
+function tsize(n){if(n.id==='md'||n.id==='ceo')return {w:360,h:132};var t=TIER[n.tier]||TIER.team;return {w:t.w,h:t.h}}
 function lay(n,ignore){
   var sz=tsize(n);
   var all=(n.collapsed&&!ignore)?[]:kidsOf(n.id);
@@ -523,17 +535,18 @@ function renderWorld(){
   panelsEl.innerHTML=L.panels.map(function(p){return '<div class="panel" style="left:'+p.x+'px;top:'+p.y+'px;width:'+p.w+'px;height:'+p.h+'px"><b>'+esc(p.label)+'<span>'+p.count+'</span></b></div>'}).join('');
   var hits=[];
   cardsEl.innerHTML=L.cards.map(function(c){
-    var n=c.n,m=matches(n),cls='glass card t-'+n.tier+(S.sel===n.id?' sel':'')+(S.q?(m?' hit':' dim'):'');
+    var n=c.n,m=matches(n),leader=n.id==='md'?' md-card':n.id==='ceo'?' ceo-card':'',cls='glass card t-'+n.tier+leader+(S.sel===n.id?' sel':'')+(S.q?(m?' hit':' dim'):'');
     if(S.q&&m)hits.push(n.id);
     var inner;
     if(n.tier==='unit')inner='<span class="ut">'+esc(n.title)+'</span>';
-    else inner='<span class="av" aria-hidden="true">'+esc(ini(n.name))+'</span><span class="tx"><span class="ti">'+esc(n.title)+'</span><span class="nm'+(n.name?'':' vac')+'">'+esc(plain(n))+'</span>'+(n.phone?'<span class="ph">'+esc(fmtPhone(n.phone))+'</span>':'')+'</span>';
+    else inner='<span class="av" aria-hidden="true">'+esc(ini(n.name))+'</span><span class="tx">'+(n.id==='md'?'<span class="exec-kicker">Board leadership</span>':n.id==='ceo'?'<span class="exec-kicker">Executive leadership</span>':'')+'<span class="ti">'+esc(n.title)+'</span><span class="nm'+(n.name?'':' vac')+'">'+esc(plain(n))+'</span>'+(n.phone?'<span class="ph">'+esc(fmtPhone(n.phone))+'</span>':'')+'</span>';
     var tg='';
     if(c.kids){var tot=descendants(n.id).length;tg='<button class="tg'+(n.collapsed?' closed':'')+'" data-tg="'+n.id+'" aria-label="'+(n.collapsed?'Expand':'Collapse')+' '+esc(n.title)+'" aria-expanded="'+(!n.collapsed)+'"><svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.5 3 3 3-3"/></svg>'+(n.collapsed?'+'+tot:'')+'</button>'}
-    return '<div class="'+cls+'" role="listitem" tabindex="0" data-id="'+n.id+'" aria-label="'+esc(n.title+(n.name?', '+n.name:''))+'" style="left:'+c.x+'px;top:'+c.y+'px;width:'+c.w+'px;height:'+c.h+'px;--tc:var(--t-'+n.tier+')">'+inner+tg+'</div>';
+    var tone=n.id==='md'?'#C46B12':n.id==='ceo'?'#16834B':'var(--t-'+n.tier+')';
+    return '<div class="'+cls+'" role="listitem" tabindex="0" data-id="'+n.id+'" aria-label="'+esc(n.title+(n.name?', '+n.name:''))+'" style="left:'+c.x+'px;top:'+c.y+'px;width:'+c.w+'px;height:'+c.h+'px;--tc:'+tone+'">'+inner+tg+'</div>';
   }).join('');
   S.hits=hits;
-  $('#cnt').textContent=S.q?(hits.length+' found'):'';
+  $('#cnt').textContent=S.q?(hits.length?hits.length+' found':'No matches'):'';
   updateChips();setChain(hoverId||S.sel);
 }
 var hoverId=null;
@@ -551,9 +564,9 @@ function updateHeader(){
 function renderLegend(){
   $('#legend').innerHTML=['exec','head','senior','team'].map(function(t){return '<span><i style="--c:var(--t-'+t+')"></i>'+TIER[t].label+'</span>'}).join('');
 }
-function markDock(){var c=document.querySelectorAll('#chips .chip');for(var i=0;i<c.length;i++){var on=(c[i].dataset.fit&&S.dock==='fit')||(c[i].dataset.p&&c[i].dataset.p===S.dock);c[i].classList.toggle('on',!!on)}}
+function markDock(){var c=document.querySelectorAll('#chips .chip');for(var i=0;i<c.length;i++){var on=(c[i].dataset.fit&&S.dock==='fit')||(c[i].dataset.leadership&&S.dock==='leadership')||(c[i].dataset.p&&c[i].dataset.p===S.dock);c[i].classList.toggle('on',!!on);c[i].setAttribute('aria-pressed',!!on)}}
 function updateChips(){
-  var html='<button class="chip" data-fit="1">Whole company</button>'+L.panels.map(function(p){return '<button class="chip" data-p="'+p.id+'">'+esc(p.label)+' <em>'+p.count+'</em></button>'}).join('');
+  var html='<button class="chip" data-leadership="1" aria-pressed="false">Leadership</button><button class="chip" data-fit="1" aria-pressed="false">Whole company</button>'+L.panels.map(function(p){return '<button class="chip" data-p="'+p.id+'" aria-pressed="false">'+esc(p.label)+' <em>'+p.count+'</em></button>'}).join('');
   var c=$('#chips');if(c.getAttribute('data-h')!==html){c.innerHTML=html;c.setAttribute('data-h',html)}markDock();
 }
 
@@ -562,6 +575,7 @@ function tierOpts(sel){return Object.keys(TIER).map(function(k){return '<option 
 function renderSheet(){
   var n=S.sel&&byId(S.sel);
   if(!n){sheet.hidden=true;sheet.innerHTML='';return}
+  sheet.classList.toggle('leader-md',n.id==='md');sheet.classList.toggle('leader-ceo',n.id==='ceo');
   sheet.hidden=false;
   var par=byId(n.parent),d=deptOf(n),kids=kidsOf(n.id),total=descendants(n.id).length;
   var head='<div class="ins-top"><span class="av" style="--tc:var(--t-'+n.tier+');width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;background:linear-gradient(150deg,color-mix(in srgb,var(--t-'+n.tier+') 72%,#fff),var(--t-'+n.tier+'))">'+esc(n.tier==='unit'?'•':ini(n.name))+'</span><div class="grow"><h2>'+esc(n.tier==='unit'?n.title:plain(n))+'</h2><p>'+esc(n.tier==='unit'?TIER.unit.label:n.title)+'</p></div><button class="ib" id="close" aria-label="Close details"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
@@ -634,6 +648,15 @@ function frame(x,y,w,h,smooth,max){
   go(side+(vw-side-right-w*k)/2-x*k,top+(vh-top-bot-h*k)/2-y*k,k,smooth);
 }
 function fit(smooth){S.fitted=true;S.dock='fit';markDock();frame(0,0,L.W,L.H,smooth,1)}
+function leadershipFrame(smooth){
+  var ids=innerWidth<560?{md:1,ceo:1,plant:1}:{md:1,dir:1,ceo:1,plant:1};
+  var cards=L.cards.filter(function(c){return ids[c.n.id]});
+  if(!cards.length)return;
+  var x0=Math.min.apply(null,cards.map(function(c){return c.x})),y0=Math.min.apply(null,cards.map(function(c){return c.y}));
+  var x1=Math.max.apply(null,cards.map(function(c){return c.x+c.w})),y1=Math.max.apply(null,cards.map(function(c){return c.y+c.h}));
+  S.fitted=false;S.dock='leadership';markDock();
+  frame(x0-56,y0-48,x1-x0+112,y1-y0+112,smooth,1.15);
+}
 function focusCard(id,k){
   var c=L.cards.filter(function(c){return c.n.id===id})[0];if(!c)return;
   S.fitted=false;frame(c.x-160,c.y-100,c.w+320,c.h+200,true,k||1);
@@ -680,7 +703,7 @@ $('#zin').onclick=function(){zoomAt(1.25,innerWidth/2,innerHeight/2)};
 $('#zout').onclick=function(){zoomAt(.8,innerWidth/2,innerHeight/2)};
 $('#fit').onclick=function(){fit(true)};
 $('#undo').onclick=undo;$('#redo').onclick=redo;
-$('#editBtn').onclick=function(){S.edit=!S.edit;this.classList.toggle('on',S.edit);this.setAttribute('aria-pressed',S.edit);this.querySelector('.lbl').textContent=S.edit?'Done':'Edit';renderSheet();if(S.edit&&!S.sel)toast('Click any card to edit it')};
+$('#editBtn').onclick=function(){S.edit=!S.edit;this.classList.toggle('on',S.edit);this.setAttribute('aria-pressed',S.edit);this.setAttribute('aria-label',S.edit?'Done editing':'Edit chart');this.title=S.edit?'Done editing':'Edit chart';this.querySelector('.lbl').textContent=S.edit?'Done':'Edit';renderSheet();if(S.edit&&!S.sel)toast('Click any card to edit it')};
 $('#themeBtn').onclick=function(){
   var dark=document.documentElement.getAttribute('data-theme')!=='dark',label=dark?'Switch to light theme':'Switch to dark theme';
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
@@ -690,6 +713,7 @@ $('#themeBtn').onclick=function(){
 };
 $('#chips').addEventListener('click',function(e){
   var b=e.target.closest('.chip');if(!b)return;
+  if(b.dataset.leadership)return leadershipFrame(true);
   if(b.dataset.fit)return fit(true);S.dock=b.dataset.p;markDock();
   var p=L.panels.filter(function(p){return p.id===b.dataset.p})[0];if(p){S.fitted=false;frame(p.x-20,p.y-20,p.w+40,p.h+40,true,1.1)}
 });
@@ -707,7 +731,7 @@ document.addEventListener('keydown',function(e){
   else if(!typing&&!mod&&e.key.toLowerCase()==='f'){fit(true)}
   else if(e.key==='Escape'){if(!$('#menu').hidden)closeMenu();else if(S.sel&&!typing)select(null)}
 });
-addEventListener('resize',function(){if(S.fitted)fit(false)});
+addEventListener('resize',function(){if(S.fitted)fit(false);else if(S.dock==='leadership')leadershipFrame(false)});
 
 /* menu */
 function closeMenu(){$('#menu').hidden=true;$('#expBtn').setAttribute('aria-expanded','false')}
@@ -844,14 +868,11 @@ window.__ssi={pdf:pdfChart,state:S,compute:compute};
 /* ---------- boot ---------- */
 (function boot(){
   (function(){var l=document.getElementById('logo');if(l)l.src=LOGO;var f=document.querySelector('link[rel=icon]');if(f)f.href=LOGO})();
-  load();renderLegend();renderWorld();updateHeader();updUR();fit(false);
-  if(innerWidth<860){var ids={md:1,dir:1,ceo:1,ea:1,hr:1,plant:1,qc:1,s5:1,pmo:1},x0=1e9,y0=1e9,x1=0,y1=0;
-    L.cards.forEach(function(c){if(ids[c.n.id]){x0=Math.min(x0,c.x);y0=Math.min(y0,c.y);x1=Math.max(x1,c.x+c.w);y1=Math.max(y1,c.y+c.h)}});
-    if(x1>x0){S.fitted=false;S.dock=null;markDock();frame(x0-20,y0-20,x1-x0+40,y1-y0+40,false,1)}}
+  load();renderLegend();renderWorld();updateHeader();updUR();leadershipFrame(false);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){});
   var cl=window.claude;
   if(cl&&cl.use){cl.use('db').then(function(d){
-    if(!d)return;db=d;ref=db.doc('charts/org');
+    if(!d)return;db=d;ref=db.doc('charts/org-v5');
     ref.onSnapshot(function(snap){
       if(!snap.exists)return;var v=snap.data();if(!v||!v.json||v.by===tabId)return;
       try{var a=JSON.parse(v.json);if(Array.isArray(a)&&a.length&&JSON.stringify(a)!==snapJSON()){S.nodes=a;if(S.sel&&!byId(S.sel))S.sel=null;renderWorld();updateHeader();renderSheet();setStatus('Saved');if(S.fitted)fit(false)}}catch(e){}

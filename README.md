@@ -3,6 +3,12 @@
 Interactive, editable organization chart with a liquid-glass UI and vector PDF export.
 Plain static site: no build step, no dependencies to install.
 
+The default chart is curated from the provided HR master data and includes its plant,
+department, technical, and administrative employees. Frontline and facilities roles
+such as drivers, helpers, housekeeping, cooking, and sweeping are omitted. The workbook
+has no reporting lines; HR, Security, and Safety are shown as plant-support functions
+under the Plant Head.
+
 ## Deploy
 
 **Netlify:** push to GitHub → *Add new site → Import from Git* → pick the repo.
@@ -16,6 +22,7 @@ Social previews use `assets/site-preview.webp` (1200 × 630). The default Render
     python3 -m http.server 8080   # then open http://localhost:8080
 
 ## Use
+- The chart opens on leadership; choose **Whole company** to fit everything, or select a department.
 - Drag to pan, Ctrl/⌘ + scroll or pinch to zoom, **F** fits the screen, **/** focuses search.
 - **Edit** → click a card to change name, phone, role, style, reporting line; add/delete/reorder; undo/redo.
 - **Export** → PDF (A4/A3/A2), CSV, JSON backup/import, reset.
