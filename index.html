@@ -243,6 +243,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 .menu .list{display:grid;gap:6px;margin-top:12px}
 .menu .list .pill{justify-content:flex-start;height:38px;border-radius:14px;width:100%}
 .menu small{display:block;margin-top:12px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.menu [hidden]{display:none!important}
 .chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);font-weight:500;margin-top:2px}
 .chk input{width:16px;height:16px;accent-color:var(--accent)}
 .toast{position:fixed;z-index:50;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;animation:rise .2s ease-out;max-width:calc(100% - 32px);box-shadow:0 12px 32px -12px var(--g-shadow)}
@@ -321,17 +322,20 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 
 <div class="menu glass" id="menu" hidden>
   <h3>Export and backup</h3>
-  <label class="f" style="margin:0 0 8px"><span>PDF paper size (landscape)</span>
-    <select id="pgsz"><option value="a4">A4</option><option value="a3">A3</option><option value="a2">A2</option><option value="a1">A1</option><option value="a0" selected>A0 (wall chart)</option></select></label>
+  <label class="f" style="margin:0 0 8px"><span>PDF layout</span>
+    <select id="pdfMode"><option value="single">Single page</option><option value="multi-a3">Multi-page A3</option></select></label>
+  <label class="f" id="pdfSizeWrap" style="margin:0 0 8px"><span>PDF paper size (landscape)</span>
+    <select id="pgsz"><option value="a0" selected>A0</option><option value="a1">A1</option><option value="a2">A2</option><option value="a3">A3</option><option value="a4">A4</option></select></label>
   <label class="chk"><input type="checkbox" id="pdfAll" checked> Include collapsed teams</label>
   <div class="list">
     <button class="pill primary" id="doPdf">Download PDF</button>
+    <small id="pdfWarning" role="alert" hidden></small>
     <button class="pill" id="doCsv">Spreadsheet (CSV)</button>
     <button class="pill" id="doJson">Backup (JSON)</button>
     <button class="pill" id="doImport">Import backup</button>
     <button class="pill danger" id="doReset">Reset to original chart</button>
   </div>
-  <small>The chart always exports on one page. A0 is selected for best readability; print in landscape at actual size.</small>
+  <small id="pdfHint">Single-page vector export. A0 is recommended for the full chart.</small>
   <input type="file" id="file" accept="application/json,.json" hidden>
 </div>
 
@@ -419,9 +423,9 @@ var $=function(s){return document.querySelector(s)};
 var stage=$('#stage'),world=$('#world'),cardsEl=$('#cards'),wires=$('#wires'),panelsEl=$('#panels'),sheet=$('#sheet');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function byId(id){for(var i=0;i<S.nodes.length;i++)if(S.nodes[i].id===id)return S.nodes[i];return null}
-function kidsOf(id){return S.nodes.filter(function(n){return n.parent===id})}
-function descendants(id){var out=[],st=[id];while(st.length){var c=st.pop();kidsOf(c).forEach(function(k){out.push(k);st.push(k.id)})}return out}
-function isPerson(n){return n.tier!=='unit'}
+function kidsOf(id,nodes){return (nodes||S.nodes).filter(function(n){return n.parent===id})}
+function descendants(id,nodes){var list=nodes||S.nodes,out=[],st=[id];while(st.length){var c=st.pop();kidsOf(c,list).forEach(function(k){out.push(k);st.push(k.id)})}return out}
+function isPerson(n){return n.tier!=='unit'&&!!n.name}
 function deptOf(n){var c=n;while(c){if(c.group)return c;c=byId(c.parent)}return null}
 function fmtPhone(p){var d=String(p||'').replace(/\D/g,'');return d.length===10?d.slice(0,5)+' '+d.slice(5):(p||'')}
 function ini(name){var w=String(name).replace(/&/g,' ').split(/\s+/).filter(Boolean);if(!w.length)return '–';return (w[0][0]+(w.length>1?w[1][0]:'')).toUpperCase()}
@@ -429,13 +433,13 @@ function plain(n){return n.name?n.name:'Vacant'}
 
 /* ---------- layout ---------- */
 var G={H:60,LEVEL:80,STACK:18,INDENT:36,SIDE:64,VGAP:26,SG:20};
-function tsize(n){if(n.id==='md'||n.id==='ceo')return {w:360,h:132};var t=TIER[n.tier]||TIER.team;return {w:t.w,h:t.h}}
-function lay(n,ignore){
-  var sz=tsize(n);
-  var all=(n.collapsed&&!ignore)?[]:kidsOf(n.id);
+function tsize(n,sizes){if(sizes&&sizes[n.id])return sizes[n.id];if(n.id==='md'||n.id==='ceo')return {w:360,h:132};var t=TIER[n.tier]||TIER.team;return {w:t.w,h:t.h}}
+function lay(n,ignore,nodes,sizes){
+  var sz=tsize(n,sizes);
+  var all=(n.collapsed&&!ignore)?[]:kidsOf(n.id,nodes);
   var main=all.filter(function(k){return !k.side}),L=all.filter(function(k){return k.side==='l'}),R=all.filter(function(k){return k.side==='r'});
-  var mb=main.map(function(k){return lay(k,ignore)});
-  function stack(arr){var bs=arr.map(function(k){return lay(k,ignore)}),y=0,w=0,pos=[];bs.forEach(function(b){pos.push(y);y+=b.h+G.SG;w=Math.max(w,b.w)});return {bs:bs,pos:pos,w:w,h:Math.max(0,y-G.SG)}}
+  var mb=main.map(function(k){return lay(k,ignore,nodes,sizes)});
+  function stack(arr){var bs=arr.map(function(k){return lay(k,ignore,nodes,sizes)}),y=0,w=0,pos=[];bs.forEach(function(b){pos.push(y);y+=b.h+G.SG;w=Math.max(w,b.w)});return {bs:bs,pos:pos,w:w,h:Math.max(0,y-G.SG)}}
   var ls=stack(L),rs=stack(R);
   var sideH=Math.max(ls.h,rs.h);
   var rx=0,bw=sz.w,bh=sz.h,kp=[],startY=0,busOff=0;
@@ -470,17 +474,17 @@ function rpath(p,r){
   }
   var q=p[p.length-1];return d+'L'+q[0]+' '+q[1];
 }
-function compute(ignore){
-  var root=S.nodes.filter(function(n){return !n.parent})[0];
+function compute(ignore,nodes,sizes,countNodes){
+  var list=nodes||S.nodes,countList=countNodes||list,root=list.filter(function(n){return !n.parent})[0];
   var out={cards:[],wires:[],panels:[],W:0,H:0};
   if(!root)return out;
-  var b=lay(root,ignore);
+  var b=lay(root,ignore,list,sizes);
   function wd(d){return d<=1?2.6:d<=3?2:1.5}
   function place(b,x,y,d){
     var n=b.n,px=x+b.rx,py=y,cw=b.cw,ch=b.ch;
     var hidden=n.collapsed&&!ignore;
-    out.cards.push({n:n,x:px,y:py,w:cw,h:ch,kids:kidsOf(n.id).length});
-    if(n.group){var cnt=descendants(n.id).filter(isPerson).length+1;out.panels.push({x:x-16,y:py-34,w:b.w+32,h:b.h+34+18,label:n.dept||n.title,count:cnt,id:n.id})}
+    out.cards.push({n:n,x:px,y:py,w:cw,h:ch,kids:kidsOf(n.id,list).length});
+    if(n.group){var cnt=(isPerson(n)?1:0)+descendants(n.id,countList).filter(isPerson).length;out.panels.push({x:x-16,y:py-34,w:b.w+32,h:b.h+34+18,label:n.dept||n.title,count:cnt,id:n.id})}
     var bottom=py+ch;
     b.mb.forEach(function(kb,i){
       var kx=x+b.kp[i].dx,ky=y+b.kp[i].dy,k=kb.n;
@@ -804,79 +808,359 @@ $('#doReset').onclick=function(){
   delete this.dataset.arm;this.textContent='Reset to original chart';mutate(function(){S.nodes=fromSeed();S.sel=null});fit(true);closeMenu();toast('Chart reset to the original')
 };
 
-function pdfChart(fmt,all){
-  var jp=window.jspdf&&window.jspdf.jsPDF;if(!jp)throw new Error('PDF engine did not load');
-  var doc=new jp({orientation:'landscape',unit:'mm',format:fmt,compress:true});
-  var PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),f=PW/420;
-  var C=compute(all),m=12*f,hh=26*f;
-  var ax=m,ay=hh+m*.8,aw=PW-2*m,ah=PH-ay-m-5*f;
-  var sx=aw/C.W,sy=ah/C.H,ss=Math.min(sx,sy);
-  var navy=[14,14,44],muted=[88,90,120];
-  doc.setProperties({title:'Swift Strips India Private Limited — Organization chart',author:'Swift Strips India Private Limited',subject:'Organization chart'});
-  function drawHeader(){
-    var mk=14*f,mx=m,my=m-2*f;
-    try{doc.addImage(LOGO,'PNG',mx,my,mk,mk)}catch(e){}
-    var tx0=m+mk+4*f;
-    doc.setFont('times','bold');doc.setTextColor(28,36,128);doc.setFontSize(23*f);
-    doc.text('Swift Strips India Private Limited',tx0,my+mk*.42);
-    doc.setFont('helvetica','normal');doc.setFontSize(10.5*f);doc.setTextColor(muted[0],muted[1],muted[2]);
-    doc.text('Aluminium recycling for a sustainable society',tx0,my+mk*.42+5.8*f);
-    var ppl=S.nodes.filter(function(n){return isPerson(n)&&n.name}).length;
-    doc.setFontSize(8.5*f);doc.setTextColor(140,145,175);
-    doc.text('ORGANIZATION CHART  ·  '+ppl+' PEOPLE  ·  '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}).toUpperCase(),tx0,my+mk*.42+11.2*f,{charSpace:.25*f});
-    var lx=PW-m;doc.setFontSize(10*f);
-    ['team','senior','head','exec'].forEach(function(t){var lab=TIER[t].label,w=doc.getTextWidth(lab);lx-=w;doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(lab,lx,my+mk*.62);lx-=3.2*f;var c=hex(TIER[t].c);doc.setFillColor(c[0],c[1],c[2]);doc.circle(lx,my+mk*.62-1.1*f,1.3*f,'F');lx-=7*f});
-    doc.setDrawColor(214,222,233);doc.setLineWidth(.25*f);doc.line(m,hh+m*.35,PW-m,hh+m*.35);
-  }
-  function fit(str,w){if(doc.getTextWidth(str)<=w)return str;while(str.length>1&&doc.getTextWidth(str+'…')>w)str=str.slice(0,-1);return str+'…'}
-  drawHeader();
-  function X(v){return ax+v*sx}function Y(v){return ay+v*sy}
-  doc.saveGraphicsState();doc.rect(ax,ay,aw,ah);doc.clip();doc.discardPath();
-  C.panels.forEach(function(p){
-      doc.setFillColor(243,243,250);doc.setDrawColor(220,222,238);doc.setLineWidth(ss);doc.roundedRect(X(p.x),Y(p.y),p.w*sx,p.h*sy,26*ss,26*ss,'FD');
-      doc.setFont('helvetica','bold');doc.setFontSize(11*sy*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(p.label.toUpperCase(),X(p.x+20),Y(p.y+22),{charSpace:.4*sx});
-      var lw=doc.getTextWidth(p.label.toUpperCase())+.4*sx*p.label.length;doc.setFont('helvetica','normal');doc.setTextColor(140,155,175);doc.text(String(p.count),X(p.x+20)+lw+5*sx,Y(p.y+22));
+var PDF_PT=2.834645669,PDF_ROLE=9.5,PDF_PAD=8,PDF_BLOCK_GAP=4;
+function pdfNameSize(n){return n.tier==='exec'?21:n.tier==='head'?16.5:n.tier==='senior'?14.5:13}
+function pdfAvatarSize(n){return n.tier==='exec'?56:n.tier==='head'?46:n.tier==='senior'?36:28}
+function pdfSetFont(doc,style,size){doc.setFont('helvetica',style);doc.setFontSize(size*PDF_PT)}
+function pdfWords(text){return String(text||'').trim().split(/\s+/).filter(Boolean)}
+function pdfWrap(doc,text,width,size,style){
+  var words=pdfWords(text),lines=[];
+  if(!words.length)return lines;
+  pdfSetFont(doc,style,size);
+  words.forEach(function(word){
+    var last=lines.length-1,candidate=last<0?word:lines[last]+' '+word;
+    if(last>=0&&doc.getTextWidth(candidate)>width){lines.push(word)}else if(last<0){lines.push(word)}else{lines[last]=candidate}
   });
-  doc.setDrawColor(124,132,184);doc.setLineJoin('round');doc.setLineCap('round');
-  C.wires.forEach(function(w){var p=w.pts;doc.setLineWidth(w.w*ss);for(var i=1;i<p.length;i++)doc.line(X(p[i-1][0]),Y(p[i-1][1]),X(p[i][0]),Y(p[i][1]));var e=p[p.length-1];doc.setFillColor(124,132,184);doc.circle(X(e[0]),Y(e[1]),w.w*1.7*ss,'F')});
-  C.cards.forEach(function(c){
-      var n=c.n,t=TIER[n.tier],tc=t.c,x=X(c.x),y=Y(c.y),w=c.w*sx,h=c.h*sy,r=(n.tier==='unit'?c.h/2:18)*ss;
-      var fill=mix(tc,255,.9),edge=mix(tc,255,.45);
-      doc.setFillColor(fill[0],fill[1],fill[2]);doc.setDrawColor(edge[0],edge[1],edge[2]);doc.setLineWidth(1.2*ss);doc.roundedRect(x,y,w,h,r,r,'FD');
-      if(n.tier==='unit'){doc.setFont('helvetica','bold');doc.setFontSize(11.5*sy*2.835);var dk=hex(tc);doc.setTextColor(dk[0]*.6,dk[1]*.6,dk[2]*.6);doc.text(fit(n.title.toUpperCase(),w-24*sx),x+w/2,y+h/2,{align:'center',baseline:'middle',charSpace:.5*sx});return}
-      var ar=(n.tier==='exec'?28:n.tier==='head'?23:n.tier==='senior'?18:14)*ss,ac=hex(tc);
-      doc.setFillColor(ac[0],ac[1],ac[2]);doc.circle(x+12*sx+ar,y+h/2,ar,'F');
-      doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);doc.setFontSize(ar*.75*2.835);doc.text(ini(n.name),x+12*sx+ar,y+h/2,{align:'center',baseline:'middle'});
-      var tx=x+12*sx+ar*2+10*sx,tw=w-(tx-x)-10*sx;
-      var nm=n.tier==='exec'?21:n.tier==='head'?16.5:n.tier==='senior'?14.5:13;
-      doc.setFont('helvetica','bold');doc.setFontSize(9.5*sy*2.835);
-      var titleLines=doc.splitTextToSize(String(n.title||'').toUpperCase(),tw);
-      doc.setFontSize(nm*sy*2.835);
-      var nameLines=doc.splitTextToSize(plain(n),tw);
-      if(nameLines.length>2){nameLines=nameLines.slice(0,2);nameLines[1]=fit(nameLines[1],tw)}
-      var maxTitleLines=Math.max(1,Math.floor((c.h-nameLines.length*(nm+3)-(n.phone?13:0))/11));
-      if(titleLines.length>maxTitleLines){titleLines=titleLines.slice(0,maxTitleLines);titleLines[maxTitleLines-1]=fit(titleLines[maxTitleLines-1],tw)}
-      var total=(titleLines.length*11+nameLines.length*(nm+3)+(n.phone?13:0))*sy,yy=y+(h-total)/2;
-      doc.setTextColor(muted[0],muted[1],muted[2]);
-      for(var ti=0;ti<titleLines.length;ti++)doc.text(titleLines[ti],tx,yy+(8+ti*11)*sy,{charSpace:.3*sx});
-      if(n.name)doc.setTextColor(navy[0],navy[1],navy[2]);else{doc.setFont('helvetica','italic');doc.setTextColor(140,155,175)}
-      for(var ni=0;ni<nameLines.length;ni++)doc.text(nameLines[ni],tx,yy+(titleLines.length*11+nm*.82+ni*(nm+3))*sy,{});
-      if(n.phone){doc.setFont('helvetica','normal');doc.setFontSize(11*sy*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(fmtPhone(n.phone),tx,yy+(titleLines.length*11+nameLines.length*(nm+3)+10)*sy)}
-      if(n.collapsed&&!all){var cnt='+'+descendants(n.id).length;doc.setFont('helvetica','bold');doc.setFontSize(10*sx*2.835);var cw=doc.getTextWidth(cnt)+12*sx;doc.setFillColor(255,255,255);doc.setDrawColor(190,200,214);doc.roundedRect(x+w/2-cw/2,y+h-8*sy,cw,18*sy,9*ss,9*ss,'FD');doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(cnt,x+w/2,y+h+1*sy,{align:'center',baseline:'middle'})}
-  });
-  doc.restoreGraphicsState();
-  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,155,175);
-  doc.text('Swift Strips India Private Limited · SLTT Group · Confidential',m,PH-m*.55);
-  doc.text('PRINT LANDSCAPE · '+fmt.toUpperCase()+' · SINGLE PAGE',m,PH-m*.55,{align:'right'});
-  return doc.output('blob');
+  return lines;
 }
+function pdfMeasure(doc,nodes){
+  var sizes={},text={};
+  nodes.forEach(function(n){
+    var unit=n.tier==='unit',role=String(n.title||'').toUpperCase(),name=plain(n),phone=fmtPhone(n.phone),avatar=unit?0:pdfAvatarSize(n),nameSize=pdfNameSize(n);
+    var extras=unit?PDF_PAD*2:PDF_PAD*2+avatar+8;
+    var longest=0;
+    [[role,unit?'bold':'bold',PDF_ROLE],[name,n.name?'bold':'italic',nameSize],[phone,'normal',11]].forEach(function(entry){
+      pdfWords(entry[0]).forEach(function(word){pdfSetFont(doc,entry[1],entry[2]);longest=Math.max(longest,doc.getTextWidth(word))});
+    });
+    var base=n.pdfContainer?{w:1,h:1}:tsize(n),w=Math.max(base.w,longest+extras),textWidth=w-extras;
+    var roleLines=pdfWrap(doc,role,textWidth,PDF_ROLE,'bold');
+    var nameLines=unit?[]:pdfWrap(doc,name,textWidth,nameSize,n.name?'bold':'italic');
+    var phoneLines=unit?[]:pdfWrap(doc,phone,textWidth,11,'normal');
+    var contentH=roleLines.length*PDF_ROLE*1.25;
+    if(nameLines.length)contentH+=(contentH?PDF_BLOCK_GAP:0)+nameLines.length*nameSize*1.3;
+    if(phoneLines.length)contentH+=(contentH?PDF_BLOCK_GAP:0)+phoneLines.length*11*1.25;
+    var h=unit?PDF_PAD*2+contentH:Math.max(PDF_PAD*2+contentH,avatar+PDF_PAD*2);
+    sizes[n.id]=n.pdfContainer?{w:1,h:1}:{w:w,h:h};
+    text[n.id]={unit:unit,roleLines:roleLines,nameLines:nameLines,phoneLines:phoneLines,nameSize:nameSize,avatar:avatar,textWidth:textWidth};
+  });
+  return {sizes:sizes,text:text};
+}
+function pdfPeopleCount(nodes){return nodes.filter(function(n){return isPerson(n)&&n.name}).length}
+function pdfTextStats(layout,measure,scale){
+  var name=Infinity,role=Infinity;
+  layout.cards.forEach(function(card){
+    var n=card.n,lines=measure.text[n.id];
+    if(!lines)return;
+    if(!lines.unit&&lines.nameLines.length)name=Math.min(name,lines.nameSize*scale*PDF_PT);
+    if(lines.roleLines.length)role=Math.min(role,PDF_ROLE*scale*PDF_PT);
+  });
+  return {name:name,role:role};
+}
+function pdfFontPass(stats){return stats.name===Infinity||stats.name>=8&& (stats.role===Infinity||stats.role>=7)}
+function pdfSubtreeIds(id,nodes,all){
+  var out=[id],node=nodes.filter(function(n){return n.id===id})[0];
+  if(!node||!all&&node.collapsed)return out;
+  nodes.filter(function(n){return n.parent===id}).forEach(function(child){out=out.concat(pdfSubtreeIds(child.id,nodes,all))});
+  return out;
+}
+function pdfCloneNodes(ids,nodes){
+  return ids.map(function(id){var n=nodes.filter(function(x){return x.id===id})[0];return Object.assign({},n)});
+}
+function pdfOverviewNodes(nodes){
+  var ids=['md','dir','ceo','plant','ea'],out=pdfCloneNodes(ids,nodes);
+  out.forEach(function(n){if(n.id==='md')n.parent=null;if(n.id==='plant')n.group=false});
+  return out;
+}
+function pdfPageData(rootId,branchIds,continuation,deptTitle,nodes,all,serial){
+  var chosen=[],root,rootIdForChildren;
+  if(continuation){
+    root={id:'pdf-cont-'+serial,tier:'unit',title:deptTitle+' (continued)',name:'',phone:'',parent:null,mode:'v',side:'',group:false,dept:'',collapsed:false};
+    rootIdForChildren=root.id;chosen.push(root);
+  }else{
+    root=pdfCloneNodes([rootId],nodes)[0];root.parent=null;root.mode='v';rootIdForChildren=root.id;chosen.push(root);
+  }
+  branchIds.forEach(function(id){
+    var ids=pdfSubtreeIds(id,nodes,all),branch=pdfCloneNodes(ids,nodes);
+    branch.forEach(function(n){if(n.id===id)n.parent=rootIdForChildren});
+    chosen=chosen.concat(branch);
+  });
+  return chosen;
+}
+function pdfLayout(doc,nodes,all,region,countNodes){
+  var measured=pdfMeasure(doc,nodes),chart=compute(all,nodes,measured.sizes,countNodes||S.nodes);
+  if(nodes[0]&&nodes[0].pdfContainer){
+    var departmentRoots=nodes.filter(function(n){return n.parent===nodes[0].id}).map(function(n){return n.id});
+    chart.wires=chart.wires.filter(function(w){return departmentRoots.indexOf(w.to)<0});
+  }
+  var scale=Math.min(region.w/Math.max(chart.W,1),region.h/Math.max(chart.H,1));
+  var stats=pdfTextStats(chart,measured,scale);
+  return {nodes:nodes,measure:measured,chart:chart,scale:scale,stats:stats,fit:pdfFontPass(stats)};
+}
+function pdfDepartmentPages(doc,rootId,deptTitle,nodes,all,region){
+  var result=[],serial=0;
+  function makePage(root,branches,virtualRoot,continuedLabel,title){
+    var data=pdfPageData(root,branches,virtualRoot,title,nodes,all,++serial);
+    return {kind:'chart',title:title+(continuedLabel?' (continued)':''),layout:pdfLayout(doc,data,all,{w:region.w,h:region.h-7},nodes)};
+  }
+  function appendBranch(id,firstDepartmentPage){
+    var children=nodes.filter(function(n){return n.parent===id&& (all||!byId(id).collapsed)}).map(function(n){return n.id});
+    var full=makePage(id,children,false,!firstDepartmentPage,deptTitle);
+    if(full.layout.fit||!children.length){result.push(full);return}
+    var first=true,batch=[];
+    function currentPage(branches,isContinuation){return makePage(id,branches,isContinuation,!firstDepartmentPage||isContinuation,deptTitle)}
+    function emit(branches,isContinuation){result.push(currentPage(branches,isContinuation));first=false}
+    for(var i=0;i<children.length;i++){
+      var child=children[i],candidate=batch.concat([child]),test=currentPage(candidate,!first);
+      if(test.layout.fit){batch=candidate;continue}
+      if(batch.length){emit(batch,!first);batch=[]}
+      var single=currentPage([child],!first);
+      if(single.layout.fit){batch=[child];continue}
+      if(first){emit([],false)}
+      appendBranch(child,false);
+      first=false;
+    }
+    if(batch.length)emit(batch,!first);
+  }
+  appendBranch(rootId,true);
+  return result;
+}
+function pdfDepartmentBundle(doc,depts,nodes,all,region,mode){
+  var containerId='pdf-bundle-'+depts.map(function(n){return n.id}).join('-');
+  var container={id:containerId,tier:'unit',title:'',name:'',phone:'',parent:null,mode:mode,side:'',group:false,dept:'',collapsed:false,pdfContainer:true};
+  var data=[container];
+  depts.forEach(function(dept){
+    var ids=pdfSubtreeIds(dept.id,nodes,all),branch=pdfCloneNodes(ids,nodes);
+    branch.forEach(function(n){
+      if(n.id===dept.id){n.parent=containerId;n.mode='v';n.group=true;n.dept=dept.dept||dept.title}
+    });
+    data=data.concat(branch);
+  });
+  return pdfLayout(doc,data,all,{w:region.w,h:region.h-7},nodes);
+}
+function pdfBestDepartmentBundle(doc,depts,nodes,all,region){
+  return ['h','v'].map(function(mode){return pdfDepartmentBundle(doc,depts,nodes,all,region,mode)}).sort(function(a,b){return b.scale-a.scale})[0];
+}
+function pdfDepartmentPagePlan(doc,nodes,all,region){
+  var entries=[],small=[];
+  nodes.filter(function(n){return n.parent==='plant'}).forEach(function(dept,index){
+    var children=nodes.filter(function(n){return n.parent===dept.id&&(all||!byId(dept.id).collapsed)}).map(function(n){return n.id});
+    var complete=pdfLayout(doc,pdfPageData(dept.id,children,false,dept.dept||dept.title,nodes,all,0),all,{w:region.w,h:region.h-7},nodes);
+    if(complete.fit){small.push({dept:dept,index:index,area:complete.chart.W*complete.chart.H});return}
+    pdfDepartmentPages(doc,dept.id,dept.dept||dept.title,nodes,all,region).forEach(function(page,pageIndex){
+      entries.push({index:index+pageIndex*.001,page:page});
+    });
+  });
+  small.sort(function(a,b){return b.area-a.area});
+  var bins=[];
+  small.forEach(function(item){
+    var candidates=bins.map(function(bin,index){
+      var depts=bin.items.map(function(entry){return entry.dept}).concat([item.dept]);
+      return {index:index,layout:pdfBestDepartmentBundle(doc,depts,nodes,all,region)};
+    }).filter(function(candidate){return candidate.layout.fit});
+    if(!candidates.length){bins.push({items:[item]});return}
+    candidates.sort(function(a,b){
+      function slack(layout){return Math.min(layout.stats.name===Infinity?Infinity:layout.stats.name-8,layout.stats.role===Infinity?Infinity:layout.stats.role-7)}
+      return slack(a.layout)-slack(b.layout);
+    });
+    bins[candidates[0].index].items.push(item);
+  });
+  bins.forEach(function(bin){
+    bin.items.sort(function(a,b){return a.index-b.index});
+    var depts=bin.items.map(function(item){return item.dept}),index=bin.items[0].index;
+    if(depts.length===1){
+      pdfDepartmentPages(doc,depts[0].id,depts[0].dept||depts[0].title,nodes,all,region).forEach(function(page,pageIndex){
+        entries.push({index:index+pageIndex*.001,page:page});
+      });
+      return;
+    }
+    entries.push({index:index,page:{kind:'chart',title:depts.map(function(n){return n.dept||n.title}).join(' · '),layout:pdfBestDepartmentBundle(doc,depts,nodes,all,region)}});
+  });
+  entries.sort(function(a,b){return a.index-b.index});
+  return entries.map(function(entry){return entry.page});
+}
+function pdfDrawChart(doc,layout,originX,originY){
+  var chart=layout.chart,scale=layout.scale,measure=layout.measure,muted=[88,90,120],navy=[14,14,44];
+  function X(v){return originX+v*scale}function Y(v){return originY+v*scale}
+  chart.panels.forEach(function(p){
+    doc.setFillColor(243,243,250);doc.setDrawColor(220,222,238);doc.setLineWidth(scale);
+    doc.roundedRect(X(p.x),Y(p.y),p.w*scale,p.h*scale,5*scale,5*scale,'FD');
+    pdfSetFont(doc,'bold',PDF_ROLE*scale);doc.setTextColor(muted[0],muted[1],muted[2]);
+    var label=String(p.label||'').toUpperCase(),tx=X(p.x+20),ty=Y(p.y+22);
+    doc.text(label,tx,ty,{charSpace:.4*scale});
+    var lw=doc.getTextWidth(label)+.4*scale*label.length;
+    pdfSetFont(doc,'normal',PDF_ROLE*scale);doc.setTextColor(140,155,175);doc.text(String(p.count),tx+lw+5*scale,ty);
+  });
+  doc.setDrawColor(124,132,184);doc.setLineJoin('round');doc.setLineCap('butt');
+  chart.wires.forEach(function(w){
+    var points=w.pts;doc.setLineWidth(w.w*scale);
+    for(var i=1;i<points.length;i++)doc.line(X(points[i-1][0]),Y(points[i-1][1]),X(points[i][0]),Y(points[i][1]));
+    var end=points[points.length-1];doc.setFillColor(124,132,184);doc.circle(X(end[0]),Y(end[1]),w.w*1.7*scale,'F');
+  });
+  chart.cards.forEach(function(card){
+    var n=card.n;if(n.pdfContainer)return;
+    var t=TIER[n.tier],tc=t.c,fill=mix(tc,255,.9),edge=mix(tc,255,.45);
+    var x=X(card.x),y=Y(card.y),w=card.w*scale,h=card.h*scale,r=n.tier==='unit'?Math.min(w,h)/2:5*scale;
+    doc.setFillColor(fill[0],fill[1],fill[2]);doc.setDrawColor(edge[0],edge[1],edge[2]);doc.setLineWidth(1.2*scale);
+    doc.roundedRect(x,y,w,h,r,r,'FD');
+    var lines=measure.text[n.id];
+    if(lines.unit){
+      var shade=hex(tc);pdfSetFont(doc,'bold',PDF_ROLE);doc.setTextColor(shade[0]*.6,shade[1]*.6,shade[2]*.6);
+      var step=PDF_ROLE*1.25*scale,start=y+(h-lines.roleLines.length*step)/2+PDF_ROLE*.85*scale;
+      lines.roleLines.forEach(function(line,index){doc.text(line,x+w/2,start+index*step,{align:'center'})});
+      return;
+    }
+    var avatar=lines.avatar*scale,accent=hex(tc),avatarX=x+PDF_PAD*scale+avatar/2;
+    doc.setFillColor(accent[0],accent[1],accent[2]);doc.circle(avatarX,y+h/2,avatar/2,'F');
+    pdfSetFont(doc,'bold',Math.min(12,lines.avatar*.34)*scale);doc.setTextColor(255,255,255);
+    doc.text(ini(n.name),avatarX,y+h/2,{align:'center',baseline:'middle'});
+    var tx=x+(PDF_PAD+lines.avatar+8)*scale,cursor=y+PDF_PAD*scale;
+    if(lines.roleLines.length){
+      pdfSetFont(doc,'bold',PDF_ROLE*scale);doc.setTextColor(muted[0],muted[1],muted[2]);
+      lines.roleLines.forEach(function(line){doc.text(line,tx,cursor+PDF_ROLE*.85*scale);cursor+=PDF_ROLE*1.25*scale});
+    }
+    if(lines.nameLines.length){
+      if(lines.roleLines.length)cursor+=PDF_BLOCK_GAP*scale;
+      pdfSetFont(doc,n.name?'bold':'italic',lines.nameSize*scale);
+      if(n.name)doc.setTextColor(navy[0],navy[1],navy[2]);else doc.setTextColor(140,155,175);
+      lines.nameLines.forEach(function(line){doc.text(line,tx,cursor+lines.nameSize*.85*scale);cursor+=lines.nameSize*1.3*scale});
+    }
+    if(lines.phoneLines.length){
+      if(lines.roleLines.length||lines.nameLines.length)cursor+=PDF_BLOCK_GAP*scale;
+      pdfSetFont(doc,'normal',11*scale);doc.setTextColor(muted[0],muted[1],muted[2]);
+      lines.phoneLines.forEach(function(line){doc.text(line,tx,cursor+11*.85*scale);cursor+=11*1.25*scale});
+    }
+  });
+}
+function pdfDrawFrame(doc,pageNo,pageCount,totalPeople,geometryOnly){
+  var pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),margin=10;
+  var factor=Math.min(1.25,Math.max(.7,Math.sqrt(pw*ph/(420*297))));
+  var logoSize=13*factor,top=10,tx=margin+logoSize+4*factor;
+  var divider=top+23*factor,frame={x:margin,y:divider+10*factor,w:pw-margin*2,h:ph-(divider+10*factor)-14,divider:divider,factor:factor};
+  if(geometryOnly)return frame;
+  try{doc.addImage(LOGO,'PNG',margin,top,logoSize,logoSize)}catch(e){}
+  doc.setFont('times','bold');doc.setFontSize(18*factor);doc.setTextColor(28,36,128);
+  doc.text('Swift Strips India Private Limited',tx,top+6.6*factor);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5*factor);doc.setTextColor(88,90,120);
+  doc.text('Aluminium recycling for a sustainable society',tx,top+11.5*factor);
+  var date=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+  doc.setFontSize(6.5*factor);doc.setTextColor(140,145,175);
+  doc.text('ORGANIZATION CHART  ·  '+totalPeople+' PEOPLE  ·  '+date,tx,top+17*factor);
+  var lx=pw-margin,legendY=top+7*factor;
+  ['team','senior','head','exec'].forEach(function(t){
+    var label=TIER[t].label;doc.setFont('helvetica','normal');doc.setFontSize(6.5*factor);
+    var width=doc.getTextWidth(label);lx-=width;doc.setTextColor(88,90,120);doc.text(label,lx,legendY);
+    lx-=3*factor;var color=hex(TIER[t].c);doc.setFillColor(color[0],color[1],color[2]);doc.circle(lx,legendY-1*factor,1*factor,'F');lx-=6*factor;
+  });
+  doc.setDrawColor(214,222,233);doc.setLineWidth(.25);doc.line(margin,divider,pw-margin,divider);
+  doc.setFont('helvetica','normal');doc.setFontSize(6.5*factor);doc.setTextColor(140,155,175);
+  doc.text('Swift Strips India Private Limited · SLTT Group · Confidential · Page '+pageNo+' of '+pageCount,margin,ph-5);
+  return frame;
+}
+function pdfOverviewPlan(doc,nodes,all,region){
+  var leaders=pdfOverviewNodes(nodes),chartRegion={x:region.x,y:region.y,w:region.w,h:134};
+  var layout=pdfLayout(doc,leaders,all,chartRegion,nodes);
+  return {kind:'overview',layout:layout,nodes:leaders,region:chartRegion};
+}
+function pdfDrawOverview(doc,plan,nodes){
+  var pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),margin=10;
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(55,61,100);doc.text('LEADERSHIP',margin,plan.region.y-3);
+  var chart=plan.layout.chart,scale=plan.layout.scale;
+  pdfDrawChart(doc,plan.layout,plan.region.x+(plan.region.w-chart.W*scale)/2,plan.region.y+(plan.region.h-chart.H*scale)/2);
+  var tableY=plan.region.y+plan.region.h+15,tableBottom=ph-14,cellH=(tableBottom-tableY)/5;
+  var plant=nodes.filter(function(n){return n.id==='plant'})[0],plantCount=plant?(isPerson(plant)?1:0)+descendants(plant.id,nodes).filter(isPerson).length:0;
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(55,61,100);
+  doc.text('DEPARTMENTS  ·  PLANT OPERATIONS: '+plantCount+' PEOPLE',margin,tableY-3);
+  var depts=nodes.filter(function(n){return n.parent==='plant'}),colW=(pw-margin*2-6)/2;
+  depts.forEach(function(dept,index){
+    var col=Math.floor(index/5),row=index%5,x=margin+col*(colW+6),y=tableY+row*cellH,label=dept.dept||dept.title;
+    var count=(isPerson(dept)?1:0)+descendants(dept.id,nodes).filter(isPerson).length;
+    doc.setFillColor(248,249,252);doc.setDrawColor(225,229,238);doc.setLineWidth(.25);doc.roundedRect(x,y,colW,cellH-2,2,2,'FD');
+    doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(48,53,82);doc.text(String(label).toUpperCase(),x+5,y+cellH*.52);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(88,90,120);doc.text(String(count)+' people',x+colW-5,y+cellH*.52,{align:'right'});
+  });
+}
+function pdfChart(fmt,all,mode){
+  return buildPdf(fmt,all,mode||'single').then(function(result){return result.blob});
+}
+async function buildPdf(fmt,all,mode){
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  var jp=window.jspdf&&window.jspdf.jsPDF;if(!jp)throw new Error('PDF engine did not load');
+  var multi=mode==='multi-a3',pageFormat=multi?'a3':fmt;
+  var doc=new jp({orientation:'landscape',unit:'mm',format:pageFormat,compress:true});
+  var people=pdfPeopleCount(S.nodes);
+  doc.setProperties({title:'Swift Strips India Private Limited — Organization chart',author:'Swift Strips India Private Limited',subject:'Organization chart'});
+  var pagePlan=[];
+  if(multi){
+    var firstFrame=pdfDrawFrame(doc,1,1,people,true),overview=pdfOverviewPlan(doc,S.nodes,all,firstFrame);
+    pagePlan.push(overview);
+    pagePlan=pagePlan.concat(pdfDepartmentPagePlan(doc,S.nodes,all,{
+      x:10,y:firstFrame.divider+10*firstFrame.factor,w:doc.internal.pageSize.getWidth()-20,
+      h:doc.internal.pageSize.getHeight()-(firstFrame.divider+10*firstFrame.factor)-14
+    }));
+    pagePlan.forEach(function(_,index){if(index)doc.addPage('a3','landscape')});
+  }else{
+    var tempFrame=pdfDrawFrame(doc,1,1,people,true),nodes=S.nodes;
+    var measure=pdfMeasure(doc,nodes),chart=compute(all,nodes,measure.sizes,S.nodes);
+    var scale=Math.min(tempFrame.w/Math.max(chart.W,1),tempFrame.h/Math.max(chart.H,1));
+    pagePlan.push({kind:'chart',title:'',layout:{nodes:nodes,measure:measure,chart:chart,scale:scale,stats:pdfTextStats(chart,measure,scale)}});
+  }
+  var total=pagePlan.length,minName=Infinity,minRole=Infinity;
+  pagePlan.forEach(function(plan,index){
+    if(index)doc.setPage(index+1);
+    var region=pdfDrawFrame(doc,index+1,total,people);
+    if(plan.kind==='overview'){
+      plan.region={x:region.x,y:region.y,w:region.w,h:134};
+      plan.layout=pdfLayout(doc,plan.nodes,all,{w:region.w,h:134},S.nodes);
+      pdfDrawOverview(doc,plan,S.nodes);
+    }else{
+      var layout=plan.layout;
+      if(multi){
+        doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(55,61,100);doc.text(plan.title.toUpperCase(),region.x,region.y-3);
+        layout=plan.layout;
+        var titleExtra=region.y+4;
+        layout=pdfLayout(doc,plan.layout.nodes,all,{w:region.w,h:region.h-7},S.nodes);
+        plan.layout=layout;pdfDrawChart(doc,layout,region.x+(region.w-layout.chart.W*layout.scale)/2,titleExtra+(region.h-7-layout.chart.H*layout.scale)/2);
+      }else{
+        pdfDrawChart(doc,layout,region.x+(region.w-layout.chart.W*layout.scale)/2,region.y+(region.h-layout.chart.H*layout.scale)/2);
+      }
+    }
+    var stats=plan.layout.stats||pdfTextStats(plan.layout.chart,plan.layout.measure,plan.layout.scale);
+    minName=Math.min(minName,stats.name);minRole=Math.min(minRole,stats.role);
+  });
+  return {blob:doc.output('blob'),minName:minName,minRole:minRole,pageCount:total,people:people};
+}
+var pdfPending=null;
+function updatePdfMode(){
+  var multi=$('#pdfMode').value==='multi-a3';
+  $('#pdfSizeWrap').hidden=multi;
+  $('#pdfHint').textContent=multi?'A3 overview plus department pages. Long departments continue on additional pages.':'Single-page vector export. A0 is recommended for the full chart.';
+  $('#pdfWarning').hidden=true;pdfPending=null;$('#doPdf').textContent='Download PDF';
+}
+$('#pdfMode').addEventListener('change',updatePdfMode);
+$('#pgsz').addEventListener('change',updatePdfMode);
+$('#pdfAll').addEventListener('change',updatePdfMode);
 $('#doPdf').onclick=async function(){
-  var b=this,old=b.textContent;b.textContent='Preparing PDF…';
-  try{var blob=pdfChart($('#pgsz').value,$('#pdfAll').checked);var ok=await saveFile('swift-strips-organization-chart-'+$('#pgsz').value.toUpperCase()+'.pdf',blob);if(ok){closeMenu();toast('PDF ready')}}
-  catch(e){toast('Couldn’t build the PDF: '+(e&&e.message||'unknown error'))}
-  b.textContent=old;
+  var button=this,mode=$('#pdfMode').value,fmt=$('#pgsz').value,all=$('#pdfAll').checked;
+  var key=[mode,fmt,all].join('|');
+  if(pdfPending&&pdfPending.key===key){
+    var accepted=await saveFile('swift-strips-organization-chart-'+(mode==='multi-a3'?'A3-multipage':fmt.toUpperCase())+'.pdf',pdfPending.result.blob);
+    if(accepted){closeMenu();toast('PDF ready')}
+    pdfPending=null;$('#pdfWarning').hidden=true;button.textContent='Download PDF';return;
+  }
+  var old=button.textContent;button.textContent='Preparing PDF…';$('#pdfWarning').hidden=true;
+  try{
+    var result=await buildPdf(fmt,all,mode);
+    if(result.minName<8||result.minRole<7){
+      pdfPending={key:key,result:result};
+      $('#pdfWarning').textContent='This export prints at '+(Number.isFinite(result.minName)?result.minName.toFixed(1):'—')+'pt minimum name and '+(Number.isFinite(result.minRole)?result.minRole.toFixed(1):'—')+'pt minimum role text; recommended minimums are 8pt and 7pt. Choose a larger page or click Export anyway.';
+      $('#pdfWarning').hidden=false;button.textContent='Export anyway';return;
+    }
+    var ok=await saveFile('swift-strips-organization-chart-'+(mode==='multi-a3'?'A3-multipage':fmt.toUpperCase())+'.pdf',result.blob);
+    if(ok){closeMenu();toast('PDF ready')}
+  }catch(e){toast('Couldn’t build the PDF: '+(e&&e.message||'unknown error'))}
+  button.textContent=old;
 };
-window.__ssi={pdf:pdfChart,state:S,compute:compute};
+window.__ssi={pdf:pdfChart,buildPdf:buildPdf,state:S,compute:compute};
 
 /* ---------- boot ---------- */
 (function boot(){

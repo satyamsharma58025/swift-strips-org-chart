@@ -110,7 +110,7 @@ Pan/zoom: custom `#world` CSS transform; pointer events (drag, two-finger pinch)
 - Theme: the document starts with `data-theme="light"` on every load, regardless of OS or stored browser state. The toggle switches themes for the current page session only.
 
 ### 4.5 Export
-- **PDF:** `pdfChart(format, includeCollapsed)` draws vector primitives with jsPDF directly (not a screenshot): header with logo + serif company name + tagline, legend, department panels, wires, cards, footer. Always a single A4–A0 landscape page, stretched vertically to fill the chart area. A0 is recommended for the full chart. Uses `helvetica` and `times` built-ins.
+- **PDF:** `pdfChart(format, includeCollapsed, mode)` uses jsPDF vector drawing (selectable text, not a screenshot) and built-in Helvetica/Times. Single-page mode supports landscape A0–A4, centers the chart with one uniform scale, and warns before download if names fall below 8pt or roles below 7pt. Multi-page A3 starts with leadership and department counts, groups small departments together under distinct headings, and continues oversized departments without splitting cards. Export-only card sizes and word wrapping use jsPDF text metrics after fonts are ready; role/name leading is 1.25/1.3 with 8mm padding.
 - **CSV:** ID, Name, Role, Phone, Reports to, Department, Level.
 - **JSON:** `{app:'swift-strips-orgchart', v:1, nodes}`; import validates tiers and exactly one root.
 - `saveFile()` tries the artifact `downloads` capability first, then falls back to a normal `<a download>` (this is what works on Netlify/Render).
@@ -155,9 +155,9 @@ A hosted copy also exists as a Claude artifact (same code, jsPDF from cdnjs, `ca
 
 Headless Chromium via `playwright-core` (`executablePath: /opt/pw-browsers/chromium`, `--no-sandbox`). Block external hosts, serve jsPDF locally. Checks run each iteration:
 - 60 `.card` elements render; `compute(true)` yields **0 overlapping cards**.
-- `window.__ssi.pdf('a0', true)` returns a one-page Blob; where available, rasterise with `pdftoppm` to inspect text legibility.
+- `window.__ssi.pdf('a0', true)` resolves to a single-page Blob; `window.__ssi.pdf('a3', true, 'multi-a3')` resolves to the multi-page A3 Blob. Verify the page count, text bounds, font-size warning, all named people exactly once, group counts, and page numbering.
 - Screenshots at 1440x900 light, 1440x900 dark, 390x844 light; hover (`[data-id="mech"]`), select (`[data-id="mm"]`), edit mode.
-- A static-server run: download event for `swift-strips-organization-chart-A3.pdf`, no page errors.
+- A static-server run: download event for `swift-strips-organization-chart-A3-multipage.pdf`, no page errors.
 Debug hook: `window.__ssi = {pdf, state, compute}`. Note: in headless runs the sheet's entrance animation can look invisible for ~1s; wait before screenshotting.
 Expected console noise offline: failed Google Fonts requests only.
 
@@ -186,7 +186,7 @@ Ordered by probable user value:
 2. **Drag-and-drop re-parenting** and reordering on the canvas (currently done via "Reports to" select and Move earlier/later).
 3. **Dual reporting lines** (the two Ops managers sharing staff) as a secondary dotted connector; add `alsoReportsTo`.
 4. **Photos/avatars** per person (upload or URL) replacing initials.
-5. **Multi-page / poster PDF**, per-department PDF, PNG/SVG export, print stylesheet.
+5. **Per-department PDF**, PNG/SVG export, print stylesheet.
 6. **Real refraction** with WebGL (liquidGL itself) for header and cards, with a graceful fallback; keep performance on low-end phones.
 7. **Hindi / bilingual** labels (names and roles) and Devanagari font in the PDF (jsPDF built-in fonts are Latin only; embed a TTF).
 8. **Vacancy tracking, headcount by department, span-of-control stats**, "as of" snapshots/version history.
