@@ -110,7 +110,7 @@ Pan/zoom: custom `#world` CSS transform; pointer events (drag, two-finger pinch)
 - Theme: the document starts with `data-theme="light"` on every load, regardless of OS or stored browser state. The toggle switches themes for the current page session only.
 
 ### 4.5 Export
-- **PDF:** `pdfChart(format, includeCollapsed)` draws vector primitives with jsPDF directly (not a screenshot): header with logo + serif company name + tagline, legend, department panels, wires, cards, footer. Always a single A4/A3/A2 landscape page, fitted to the selected size. A2 is recommended for the full chart. Uses `helvetica` and `times` built-ins.
+- **PDF:** `pdfChart(format, includeCollapsed)` draws vector primitives with jsPDF directly (not a screenshot): header with logo + serif company name + tagline, legend, department panels, wires, cards, footer. Always a single A4/A3/A2 landscape page, stretched vertically to fill the chart area. A2 is recommended for the full chart. Uses `helvetica` and `times` built-ins.
 - **CSV:** ID, Name, Role, Phone, Reports to, Department, Level.
 - **JSON:** `{app:'swift-strips-orgchart', v:1, nodes}`; import validates tiers and exactly one root.
 - `saveFile()` tries the artifact `downloads` capability first, then falls back to a normal `<a download>` (this is what works on Netlify/Render).

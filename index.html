@@ -75,9 +75,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #ambient{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--bg1),var(--bg0))}
 #ambient .layer{position:absolute;inset:-20%;transition:transform .12s linear}
 .fl{position:absolute;left:50%;top:48%;border-radius:50%;opacity:var(--orb);will-change:transform;-webkit-mask-image:radial-gradient(closest-side,#000 28%,transparent 100%);mask-image:radial-gradient(closest-side,#000 28%,transparent 100%)}
-.f1{width:96vmax;height:96vmax;margin:-48vmax 0 0 -48vmax;background:conic-gradient(from 30deg,var(--f1a),var(--f1b),var(--f1c),var(--f1d),var(--f1e),var(--f1a));filter:blur(70px);animation:spin 120s linear infinite}
-.f2{width:58vmax;height:58vmax;margin:-29vmax 0 0 -29vmax;background:conic-gradient(from 210deg,var(--f1b),var(--f1c),var(--f1a),var(--f1b));filter:blur(54px);animation:spin 80s linear infinite reverse;opacity:calc(var(--orb) * .8)}
-@keyframes spin{to{transform:rotate(360deg)}}
+.f1{width:96vmax;height:96vmax;margin:-48vmax 0 0 -48vmax;background:conic-gradient(from 30deg,var(--f1a),var(--f1b),var(--f1c),var(--f1d),var(--f1e),var(--f1a));filter:blur(42px)}
+.f2{width:58vmax;height:58vmax;margin:-29vmax 0 0 -29vmax;background:conic-gradient(from 210deg,var(--f1b),var(--f1c),var(--f1a),var(--f1b));filter:blur(34px);opacity:calc(var(--orb) * .8)}
 #ambient::after{content:"";position:absolute;inset:0;opacity:.4;
   background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:64px 64px}
 
@@ -150,17 +149,17 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .panel b span{color:var(--muted);font-weight:600;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--field);border:1px solid var(--field-edge);font-variant-numeric:tabular-nums}
 .card{position:absolute;border-radius:var(--r,18px);display:flex;align-items:center;gap:var(--gp,10px);padding:0 var(--pd,12px);text-align:left;user-select:none;-webkit-user-select:none;
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) var(--ta,16%),var(--g-a)),color-mix(in srgb,var(--tc) var(--tb,5%),var(--g-b)));
-  -webkit-backdrop-filter:blur(var(--bl,16px)) saturate(var(--sat,1.9)) brightness(1.05);backdrop-filter:blur(var(--bl,16px)) saturate(var(--sat,1.9)) brightness(1.05);
+  -webkit-backdrop-filter:blur(var(--bl,5px)) saturate(var(--sat,1.9)) brightness(1.05);backdrop-filter:blur(var(--bl,5px)) saturate(var(--sat,1.9)) brightness(1.05);
   box-shadow:inset 1.4px 0 0 var(--chroma-r),inset -1.4px 0 0 var(--chroma-b),inset 0 1px 0 var(--g-hi),inset 0 -1px 0 var(--g-lo),0 var(--sy,14px) var(--sb,32px) -12px var(--g-shadow),0 2px 6px -2px var(--g-shadow);
   transition:opacity .2s,transform .15s,box-shadow .2s;cursor:pointer}
 /* seniority = elevation, size, tint and weight. Team cards recede, executives lead. */
-.card.t-exec{--r:26px;--pd:18px;--gp:16px;--ta:30%;--tb:10%;--bl:22px;--sy:26px;--sb:56px;border-color:color-mix(in srgb,var(--tc) 55%,var(--g-edge))}
-.card.t-exec.md-card,.card.t-exec.ceo-card{--r:30px;--pd:20px;--gp:18px;--ta:34%;--tb:12%;--bl:24px;--sy:30px;--sb:64px}
+.card.t-exec{--r:26px;--pd:18px;--gp:16px;--ta:30%;--tb:10%;--bl:8px;--sy:26px;--sb:56px;border-color:color-mix(in srgb,var(--tc) 55%,var(--g-edge))}
+.card.t-exec.md-card,.card.t-exec.ceo-card{--r:30px;--pd:20px;--gp:18px;--ta:34%;--tb:12%;--bl:10px;--sy:30px;--sb:64px}
 .card.t-exec.md-card{border-color:color-mix(in srgb,#D98A1B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #D98A1B,inset 0 1px 0 var(--g-hi),0 28px 60px -16px var(--g-shadow)}
 .card.t-exec.ceo-card{border-color:color-mix(in srgb,#16834B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #16834B,inset 0 1px 0 var(--g-hi),0 28px 60px -16px var(--g-shadow)}
-.card.t-head{--r:22px;--pd:16px;--gp:13px;--ta:24%;--tb:8%;--bl:20px;--sy:20px;--sb:44px;border-color:color-mix(in srgb,var(--tc) 45%,var(--g-edge))}
+.card.t-head{--r:22px;--pd:16px;--gp:13px;--ta:24%;--tb:8%;--bl:7px;--sy:20px;--sb:44px;border-color:color-mix(in srgb,var(--tc) 45%,var(--g-edge))}
 .card.t-senior{--r:20px;--pd:15px;--gp:12px;--ta:22%;--tb:8%;--sy:15px;--sb:32px;border-left:3px solid color-mix(in srgb,var(--tc) 72%,var(--g-edge))}
-.card.t-team{--r:15px;--pd:11px;--gp:9px;--ta:3%;--tb:1%;--bl:8px;--sy:6px;--sb:14px;border-color:color-mix(in srgb,var(--g-edge) 55%,transparent)}
+.card.t-team{--r:15px;--pd:11px;--gp:9px;--ta:3%;--tb:1%;--bl:3px;--sy:6px;--sb:14px;border-color:color-mix(in srgb,var(--g-edge) 55%,transparent)}
 .card::before{background:radial-gradient(130px 90px at var(--mx,20%) var(--my,0%),rgba(255,255,255,.55),transparent 70%),linear-gradient(158deg,rgba(255,255,255,.4),rgba(255,255,255,0) 40%);opacity:.7}
 .card:hover{transform:translateY(-2px);z-index:2}
 .card:focus-visible{z-index:3;outline:3px solid var(--focus);outline-offset:4px;box-shadow:0 10px 28px -12px var(--g-shadow)}
@@ -811,7 +810,7 @@ function pdfChart(fmt,all){
   var PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),f=PW/420;
   var C=compute(all),m=12*f,hh=26*f;
   var ax=m,ay=hh+m*.8,aw=PW-2*m,ah=PH-ay-m-5*f;
-  var s=Math.min(aw/C.W,ah/C.H),ox=ax+(aw-C.W*s)/2,oy=ay+(ah-C.H*s)/2;
+  var sx=aw/C.W,sy=ah/C.H,ss=Math.min(sx,sy);
   var navy=[14,14,44],muted=[88,90,120];
   doc.setProperties({title:'Swift Strips India Private Limited — Organization chart',author:'Swift Strips India Private Limited',subject:'Organization chart'});
   function drawHeader(){
@@ -831,34 +830,38 @@ function pdfChart(fmt,all){
   }
   function fit(str,w){if(doc.getTextWidth(str)<=w)return str;while(str.length>1&&doc.getTextWidth(str+'…')>w)str=str.slice(0,-1);return str+'…'}
   drawHeader();
-  function X(v){return ox+v*s}function Y(v){return oy+v*s}
+  function X(v){return ax+v*sx}function Y(v){return ay+v*sy}
   doc.saveGraphicsState();doc.rect(ax,ay,aw,ah);doc.clip();doc.discardPath();
   C.panels.forEach(function(p){
-      doc.setFillColor(243,243,250);doc.setDrawColor(220,222,238);doc.setLineWidth(1*s);doc.roundedRect(X(p.x),Y(p.y),p.w*s,p.h*s,26*s,26*s,'FD');
-      doc.setFont('helvetica','bold');doc.setFontSize(11*s*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(p.label.toUpperCase(),X(p.x+20),Y(p.y+22),{charSpace:.4*s});
-      var lw=doc.getTextWidth(p.label.toUpperCase())+.4*s*p.label.length;doc.setFont('helvetica','normal');doc.setTextColor(140,155,175);doc.text(String(p.count),X(p.x+20)+lw+5*s,Y(p.y+22));
+      doc.setFillColor(243,243,250);doc.setDrawColor(220,222,238);doc.setLineWidth(ss);doc.roundedRect(X(p.x),Y(p.y),p.w*sx,p.h*sy,26*ss,26*ss,'FD');
+      doc.setFont('helvetica','bold');doc.setFontSize(11*sy*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(p.label.toUpperCase(),X(p.x+20),Y(p.y+22),{charSpace:.4*sx});
+      var lw=doc.getTextWidth(p.label.toUpperCase())+.4*sx*p.label.length;doc.setFont('helvetica','normal');doc.setTextColor(140,155,175);doc.text(String(p.count),X(p.x+20)+lw+5*sx,Y(p.y+22));
   });
   doc.setDrawColor(124,132,184);doc.setLineJoin('round');doc.setLineCap('round');
-  C.wires.forEach(function(w){var p=w.pts;doc.setLineWidth(w.w*s);for(var i=1;i<p.length;i++)doc.line(X(p[i-1][0]),Y(p[i-1][1]),X(p[i][0]),Y(p[i][1]));var e=p[p.length-1];doc.setFillColor(124,132,184);doc.circle(X(e[0]),Y(e[1]),w.w*1.7*s,'F')});
+  C.wires.forEach(function(w){var p=w.pts;doc.setLineWidth(w.w*ss);for(var i=1;i<p.length;i++)doc.line(X(p[i-1][0]),Y(p[i-1][1]),X(p[i][0]),Y(p[i][1]));var e=p[p.length-1];doc.setFillColor(124,132,184);doc.circle(X(e[0]),Y(e[1]),w.w*1.7*ss,'F')});
   C.cards.forEach(function(c){
-      var n=c.n,t=TIER[n.tier],tc=t.c,x=X(c.x),y=Y(c.y),w=c.w*s,h=c.h*s,r=(n.tier==='unit'?c.h/2:18)*s;
+      var n=c.n,t=TIER[n.tier],tc=t.c,x=X(c.x),y=Y(c.y),w=c.w*sx,h=c.h*sy,r=(n.tier==='unit'?c.h/2:18)*ss;
       var fill=mix(tc,255,.9),edge=mix(tc,255,.45);
-      doc.setFillColor(fill[0],fill[1],fill[2]);doc.setDrawColor(edge[0],edge[1],edge[2]);doc.setLineWidth(1.2*s);doc.roundedRect(x,y,w,h,r,r,'FD');
-      if(n.tier==='unit'){doc.setFont('helvetica','bold');doc.setFontSize(11.5*s*2.835);var dk=hex(tc);doc.setTextColor(dk[0]*.6,dk[1]*.6,dk[2]*.6);doc.text(fit(n.title.toUpperCase(),w-24*s),x+w/2,y+h/2,{align:'center',baseline:'middle',charSpace:.5*s});return}
-      var ar=(n.tier==='exec'?28:n.tier==='head'?23:n.tier==='senior'?18:14)*s,ac=hex(tc);
-      doc.setFillColor(ac[0],ac[1],ac[2]);doc.circle(x+12*s+ar,y+h/2,ar,'F');
-      doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);doc.setFontSize(ar/s*0.75*s*2.835);doc.text(ini(n.name),x+12*s+ar,y+h/2,{align:'center',baseline:'middle'});
-      var tx=x+12*s+ar*2+10*s,tw=w-(tx-x)-10*s;
+      doc.setFillColor(fill[0],fill[1],fill[2]);doc.setDrawColor(edge[0],edge[1],edge[2]);doc.setLineWidth(1.2*ss);doc.roundedRect(x,y,w,h,r,r,'FD');
+      if(n.tier==='unit'){doc.setFont('helvetica','bold');doc.setFontSize(11.5*sy*2.835);var dk=hex(tc);doc.setTextColor(dk[0]*.6,dk[1]*.6,dk[2]*.6);doc.text(fit(n.title.toUpperCase(),w-24*sx),x+w/2,y+h/2,{align:'center',baseline:'middle',charSpace:.5*sx});return}
+      var ar=(n.tier==='exec'?28:n.tier==='head'?23:n.tier==='senior'?18:14)*ss,ac=hex(tc);
+      doc.setFillColor(ac[0],ac[1],ac[2]);doc.circle(x+12*sx+ar,y+h/2,ar,'F');
+      doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);doc.setFontSize(ar*.75*2.835);doc.text(ini(n.name),x+12*sx+ar,y+h/2,{align:'center',baseline:'middle'});
+      var tx=x+12*sx+ar*2+10*sx,tw=w-(tx-x)-10*sx;
       var nm=n.tier==='exec'?21:n.tier==='head'?16.5:n.tier==='senior'?14.5:13;
-      doc.setFont('helvetica','bold');doc.setFontSize(9.5*s*2.835);
+      doc.setFont('helvetica','bold');doc.setFontSize(9.5*sy*2.835);
       var titleLines=doc.splitTextToSize(String(n.title||'').toUpperCase(),tw);
-      if(titleLines.length>2){titleLines=titleLines.slice(0,2);titleLines[1]=fit(titleLines[1],tw)}
-      var total=(titleLines.length*11+nm+3+(n.phone?13:0))*s,yy=y+(h-total)/2;
-      doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(titleLines,tx,yy+8*s,{charSpace:.3*s});
-      doc.setFontSize(nm*s*2.835);if(n.name)doc.setTextColor(navy[0],navy[1],navy[2]);else{doc.setFont('helvetica','italic');doc.setTextColor(140,155,175)}
-      doc.text(fit(plain(n),tw),tx,yy+(titleLines.length*11+nm*.82)*s,{});
-      if(n.phone){doc.setFont('helvetica','normal');doc.setFontSize(11*s*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(fmtPhone(n.phone),tx,yy+(titleLines.length*11+nm+3+10)*s)}
-      if(n.collapsed&&!all){var cnt='+'+descendants(n.id).length;doc.setFont('helvetica','bold');doc.setFontSize(10*s*2.835);var cw=doc.getTextWidth(cnt)+12*s;doc.setFillColor(255,255,255);doc.setDrawColor(190,200,214);doc.roundedRect(x+w/2-cw/2,y+h-8*s,cw,18*s,9*s,9*s,'FD');doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(cnt,x+w/2,y+h+1*s,{align:'center',baseline:'middle'})}
+      doc.setFontSize(nm*sy*2.835);
+      var nameLines=doc.splitTextToSize(plain(n),tw);
+      if(nameLines.length>2){nameLines=nameLines.slice(0,2);nameLines[1]=fit(nameLines[1],tw)}
+      var maxTitleLines=Math.max(1,Math.floor((c.h-nameLines.length*(nm+3)-(n.phone?13:0))/11));
+      if(titleLines.length>maxTitleLines){titleLines=titleLines.slice(0,maxTitleLines);titleLines[maxTitleLines-1]=fit(titleLines[maxTitleLines-1],tw)}
+      var total=(titleLines.length*11+nameLines.length*(nm+3)+(n.phone?13:0))*sy,yy=y+(h-total)/2;
+      doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(titleLines,tx,yy+8*sy,{charSpace:.3*sx});
+      if(n.name)doc.setTextColor(navy[0],navy[1],navy[2]);else{doc.setFont('helvetica','italic');doc.setTextColor(140,155,175)}
+      doc.text(nameLines,tx,yy+(titleLines.length*11+nm*.82)*sy,{});
+      if(n.phone){doc.setFont('helvetica','normal');doc.setFontSize(11*sy*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(fmtPhone(n.phone),tx,yy+(titleLines.length*11+nameLines.length*(nm+3)+10)*sy)}
+      if(n.collapsed&&!all){var cnt='+'+descendants(n.id).length;doc.setFont('helvetica','bold');doc.setFontSize(10*sx*2.835);var cw=doc.getTextWidth(cnt)+12*sx;doc.setFillColor(255,255,255);doc.setDrawColor(190,200,214);doc.roundedRect(x+w/2-cw/2,y+h-8*sy,cw,18*sy,9*ss,9*ss,'FD');doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(cnt,x+w/2,y+h+1*sy,{align:'center',baseline:'middle'})}
   });
   doc.restoreGraphicsState();
   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,155,175);
