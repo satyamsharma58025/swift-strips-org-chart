@@ -110,7 +110,7 @@ Pan/zoom: custom `#world` CSS transform; pointer events (drag, two-finger pinch)
 - Theme: the document starts with `data-theme="light"` on every load, regardless of OS or stored browser state. The toggle switches themes for the current page session only.
 
 ### 4.5 Export
-- **PDF:** `pdfChart(format, includeCollapsed)` draws vector primitives with jsPDF directly (not a screenshot): header with logo + serif company name + tagline, legend, department panels, wires, cards, footer. A4/A3/A2 landscape; large charts are tiled across overlapping pages at a readable scale. Print at actual size and join pages at the overlap. Uses `helvetica` and `times` built-ins.
+- **PDF:** `pdfChart(format, includeCollapsed)` draws vector primitives with jsPDF directly (not a screenshot): header with logo + serif company name + tagline, legend, department panels, wires, cards, footer. Always a single A4/A3/A2 landscape page, fitted to the selected size. A2 is recommended for the full chart. Uses `helvetica` and `times` built-ins.
 - **CSV:** ID, Name, Role, Phone, Reports to, Department, Level.
 - **JSON:** `{app:'swift-strips-orgchart', v:1, nodes}`; import validates tiers and exactly one root.
 - `saveFile()` tries the artifact `downloads` capability first, then falls back to a normal `<a download>` (this is what works on Netlify/Render).
@@ -155,7 +155,7 @@ A hosted copy also exists as a Claude artifact (same code, jsPDF from cdnjs, `ca
 
 Headless Chromium via `playwright-core` (`executablePath: /opt/pw-browsers/chromium`, `--no-sandbox`). Block external hosts, serve jsPDF locally. Checks run each iteration:
 - 60 `.card` elements render; `compute(true)` yields **0 overlapping cards**.
-- `window.__ssi.pdf('a3', true)` returns a Blob; check page count and, where available, rasterise with `pdftoppm` to inspect readable text and page overlaps.
+- `window.__ssi.pdf('a2', true)` returns a one-page Blob; where available, rasterise with `pdftoppm` to inspect text legibility.
 - Screenshots at 1440x900 light, 1440x900 dark, 390x844 light; hover (`[data-id="mech"]`), select (`[data-id="mm"]`), edit mode.
 - A static-server run: download event for `swift-strips-organization-chart-A3.pdf`, no page errors.
 Debug hook: `window.__ssi = {pdf, state, compute}`. Note: in headless runs the sheet's entrance animation can look invisible for ~1s; wait before screenshotting.

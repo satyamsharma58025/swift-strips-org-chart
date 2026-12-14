@@ -323,7 +323,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 <div class="menu glass" id="menu" hidden>
   <h3>Export and backup</h3>
   <label class="f" style="margin:0 0 8px"><span>PDF paper size (landscape)</span>
-    <select id="pgsz"><option value="a4">A4</option><option value="a3" selected>A3</option><option value="a2">A2 (wall poster)</option></select></label>
+    <select id="pgsz"><option value="a4">A4</option><option value="a3">A3</option><option value="a2" selected>A2 (wall poster)</option></select></label>
   <label class="chk"><input type="checkbox" id="pdfAll" checked> Include collapsed teams</label>
   <div class="list">
     <button class="pill primary" id="doPdf">Download PDF</button>
@@ -332,7 +332,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
     <button class="pill" id="doImport">Import backup</button>
     <button class="pill danger" id="doReset">Reset to original chart</button>
   </div>
-  <small>The vector PDF keeps chart text readable by splitting large charts across overlapping pages. Print at actual size and join pages at the overlap.</small>
+  <small>The chart always exports on one page. A2 is selected for better readability; print in landscape at actual size.</small>
   <input type="file" id="file" accept="application/json,.json" hidden>
 </div>
 
@@ -811,12 +811,7 @@ function pdfChart(fmt,all){
   var PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),f=PW/420;
   var C=compute(all),m=12*f,hh=26*f;
   var ax=m,ay=hh+m*.8,aw=PW-2*m,ah=PH-ay-m-5*f;
-  var s=Math.max(Math.min(aw/C.W,ah/C.H),7.5/(9.5*2.835));
-  var overlap=Math.min(8*f,aw*.1,ah*.1),stepX=aw-overlap,stepY=ah-overlap;
-  var cols=Math.max(1,Math.ceil(Math.max(0,C.W*s-aw)/stepX)+1);
-  var rows=Math.max(1,Math.ceil(Math.max(0,C.H*s-ah)/stepY)+1);
-  var pageCount=cols*rows;
-  var padX=Math.max(0,(aw-C.W*s)/2),padY=Math.max(0,(ah-C.H*s)/2);
+  var s=Math.min(aw/C.W,ah/C.H),ox=ax+(aw-C.W*s)/2,oy=ay+(ah-C.H*s)/2;
   var navy=[14,14,44],muted=[88,90,120];
   doc.setProperties({title:'Swift Strips India Private Limited — Organization chart',author:'Swift Strips India Private Limited',subject:'Organization chart'});
   function drawHeader(){
@@ -835,20 +830,17 @@ function pdfChart(fmt,all){
     doc.setDrawColor(214,222,233);doc.setLineWidth(.25*f);doc.line(m,hh+m*.35,PW-m,hh+m*.35);
   }
   function fit(str,w){if(doc.getTextWidth(str)<=w)return str;while(str.length>1&&doc.getTextWidth(str+'…')>w)str=str.slice(0,-1);return str+'…'}
-  for(var page=0;page<pageCount;page++){
-    if(page)doc.addPage(fmt,'landscape');
-    drawHeader();
-    var col=page%cols,row=Math.floor(page/cols),ox=ax+padX-col*stepX,oy=ay+padY-row*stepY;
-    function X(v){return ox+v*s}function Y(v){return oy+v*s}
-    doc.saveGraphicsState();doc.rect(ax,ay,aw,ah);doc.clip();doc.discardPath();
-    C.panels.forEach(function(p){
+  drawHeader();
+  function X(v){return ox+v*s}function Y(v){return oy+v*s}
+  doc.saveGraphicsState();doc.rect(ax,ay,aw,ah);doc.clip();doc.discardPath();
+  C.panels.forEach(function(p){
       doc.setFillColor(243,243,250);doc.setDrawColor(220,222,238);doc.setLineWidth(1*s);doc.roundedRect(X(p.x),Y(p.y),p.w*s,p.h*s,26*s,26*s,'FD');
       doc.setFont('helvetica','bold');doc.setFontSize(11*s*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(p.label.toUpperCase(),X(p.x+20),Y(p.y+22),{charSpace:.4*s});
       var lw=doc.getTextWidth(p.label.toUpperCase())+.4*s*p.label.length;doc.setFont('helvetica','normal');doc.setTextColor(140,155,175);doc.text(String(p.count),X(p.x+20)+lw+5*s,Y(p.y+22));
-    });
-    doc.setDrawColor(124,132,184);doc.setLineJoin('round');doc.setLineCap('round');
-    C.wires.forEach(function(w){var p=w.pts;doc.setLineWidth(w.w*s);for(var i=1;i<p.length;i++)doc.line(X(p[i-1][0]),Y(p[i-1][1]),X(p[i][0]),Y(p[i][1]));var e=p[p.length-1];doc.setFillColor(124,132,184);doc.circle(X(e[0]),Y(e[1]),w.w*1.7*s,'F')});
-    C.cards.forEach(function(c){
+  });
+  doc.setDrawColor(124,132,184);doc.setLineJoin('round');doc.setLineCap('round');
+  C.wires.forEach(function(w){var p=w.pts;doc.setLineWidth(w.w*s);for(var i=1;i<p.length;i++)doc.line(X(p[i-1][0]),Y(p[i-1][1]),X(p[i][0]),Y(p[i][1]));var e=p[p.length-1];doc.setFillColor(124,132,184);doc.circle(X(e[0]),Y(e[1]),w.w*1.7*s,'F')});
+  C.cards.forEach(function(c){
       var n=c.n,t=TIER[n.tier],tc=t.c,x=X(c.x),y=Y(c.y),w=c.w*s,h=c.h*s,r=(n.tier==='unit'?c.h/2:18)*s;
       var fill=mix(tc,255,.9),edge=mix(tc,255,.45);
       doc.setFillColor(fill[0],fill[1],fill[2]);doc.setDrawColor(edge[0],edge[1],edge[2]);doc.setLineWidth(1.2*s);doc.roundedRect(x,y,w,h,r,r,'FD');
@@ -867,12 +859,11 @@ function pdfChart(fmt,all){
       doc.text(fit(plain(n),tw),tx,yy+(titleLines.length*11+nm*.82)*s,{});
       if(n.phone){doc.setFont('helvetica','normal');doc.setFontSize(11*s*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(fmtPhone(n.phone),tx,yy+(titleLines.length*11+nm+3+10)*s)}
       if(n.collapsed&&!all){var cnt='+'+descendants(n.id).length;doc.setFont('helvetica','bold');doc.setFontSize(10*s*2.835);var cw=doc.getTextWidth(cnt)+12*s;doc.setFillColor(255,255,255);doc.setDrawColor(190,200,214);doc.roundedRect(x+w/2-cw/2,y+h-8*s,cw,18*s,9*s,9*s,'FD');doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(cnt,x+w/2,y+h+1*s,{align:'center',baseline:'middle'})}
-    });
-    doc.restoreGraphicsState();
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,155,175);
-    doc.text('Swift Strips India Private Limited · SLTT Group · Confidential',m,PH-m*.55);
-    doc.text('PRINT AT ACTUAL SIZE · PAGE '+(page+1)+' OF '+pageCount+' · ROW '+(row+1)+' OF '+rows+' · COLUMN '+(col+1)+' OF '+cols,m,PH-m*.55,{align:'right'});
-  }
+  });
+  doc.restoreGraphicsState();
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,155,175);
+  doc.text('Swift Strips India Private Limited · SLTT Group · Confidential',m,PH-m*.55);
+  doc.text('PRINT LANDSCAPE · '+fmt.toUpperCase()+' · SINGLE PAGE',m,PH-m*.55,{align:'right'});
   return doc.output('blob');
 }
 $('#doPdf').onclick=async function(){
