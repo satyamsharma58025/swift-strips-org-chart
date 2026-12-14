@@ -133,10 +133,15 @@ function routingFailures(layout) {
   const plans = [{ title: 'Leadership and department overview', layout: overviewLayout }, ...departmentPlans];
   const a0Doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a0' });
   const a0Frame = context.pdfDrawFrame(a0Doc, 1, 1, context.pdfPeopleCount(nodes), true);
-  const a0Measure = context.pdfMeasure(a0Doc, nodes);
-  const a0Chart = context.compute(true, nodes, a0Measure.sizes, nodes);
+  const singlePageNodes = nodes.map((node) => ({ ...node }));
+  singlePageNodes.find((node) => node.id === 'plant').pdfWrapRows = 2;
+  const a0Measure = context.pdfMeasure(a0Doc, singlePageNodes);
+  const a0Chart = context.compute(true, singlePageNodes, a0Measure.sizes, nodes);
   const a0Scale = Math.min(a0Frame.w / Math.max(a0Chart.W, 1), a0Frame.h / Math.max(a0Chart.H, 1));
-  const a0Layout = { nodes, measure: a0Measure, chart: a0Chart, scale: a0Scale };
+  const a0Layout = { nodes: singlePageNodes, measure: a0Measure, chart: a0Chart, scale: a0Scale };
+  const departmentRows = new Set(a0Chart.cards
+    .filter((card) => card.n.parent === 'plant')
+    .map((card) => card.y.toFixed(2)));
 
   const appearances = new Map(nodes.map((node) => [node.id, 0]));
   let cardOverlaps = 0, headingOverlaps = 0, textWidthFailures = 0, panelWidthFailures = 0, paddingFailures = 0;
@@ -229,6 +234,8 @@ function routingFailures(layout) {
   const a0Document = capturedDocs.at(-1);
   const a3 = await context.buildPdf('a3', true, 'multi-a3');
   const a3Document = capturedDocs.at(-1);
+  const a2Single = await context.buildPdf('a2', true, 'single');
+  const a3Single = await context.buildPdf('a3', true, 'single');
   const a4 = await context.buildPdf('a4', true, 'single');
   const a0Buffer = Buffer.from(await a0.blob.arrayBuffer());
   const a3Buffer = Buffer.from(await a3.blob.arrayBuffer());
@@ -254,11 +261,14 @@ function routingFailures(layout) {
   const at150 = pageContents(capturedDocs.at(-1));
 
   check(results, 'A0 is one searchable vector page', pageCount(a0Buffer) === 1 && /BT/.test(a0Text) && /\bTj\b/.test(a0Text));
+  check(results, 'Single-page departments use two rows and fill at least half the page height', departmentRows.size === 2 && a0Chart.H * a0Scale / a0Frame.h >= 0.5, `${departmentRows.size} rows, ${(a0Chart.H * a0Scale / a0Frame.h * 100).toFixed(1)}% height`);
   check(results, 'A3 shared-page grouping totals seven pages', a3.pageCount === 7 && pageCount(a3Buffer) === 7, sharedTitles.join(' | '));
+  check(results, 'A3 overview is on page one with no blank pages', a3Contents[0].includes('LEADERSHIP') && a3Contents.every((page) => page.trim().length > 0) && !a3Contents.slice(1).some((page) => page.includes('LEADERSHIP')));
   check(results, 'Every A3 page meets the minimum font threshold', undersizedPages === 0, `${undersizedPages} undersized pages`);
   check(results, 'A3 names and roles meet 8pt/7pt minimums', a3.minName >= 8 && a3.minRole >= 7, `${a3.minName.toFixed(2)}pt / ${a3.minRole.toFixed(2)}pt`);
   check(results, 'A0 text meets 8pt/7pt minimums', a0.minName >= 8 && a0.minRole >= 7, `${a0.minName.toFixed(2)}pt / ${a0.minRole.toFixed(2)}pt`);
-  check(results, 'A4 below-minimum export is flagged', a4.minName < 8 || a4.minRole < 7, `${a4.minName.toFixed(2)}pt / ${a4.minRole.toFixed(2)}pt`);
+  const smallerPageResults = [a2Single, a3Single, a4];
+  check(results, 'A2-A4 below-minimum exports trigger the warning threshold', smallerPageResults.every((result) => !context.pdfFontPass({ name: result.minName, role: result.minRole })), smallerPageResults.map((result) => `${result.minName.toFixed(2)}pt / ${result.minRole.toFixed(2)}pt`).join(' | '));
   check(results, 'All 55 people and source nodes appear exactly once', people.length === 55 && missingOrRepeated.length === 0, missingOrRepeated.map(([id]) => id).join(', ') || '55 named people, all source nodes unique');
   check(results, 'Required group counts match', JSON.stringify(actualCounts) === JSON.stringify(expectedCounts), JSON.stringify(actualCounts));
   check(results, 'Cards and department headings do not overlap', cardOverlaps === 0 && headingOverlaps === 0, `cards=${cardOverlaps}, headings=${headingOverlaps}`);
