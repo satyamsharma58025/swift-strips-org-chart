@@ -442,9 +442,26 @@ function lay(n,ignore,nodes,sizes){
   function stack(arr){var bs=arr.map(function(k){return lay(k,ignore,nodes,sizes)}),y=0,w=0,pos=[];bs.forEach(function(b){pos.push(y);y+=b.h+G.SG;w=Math.max(w,b.w)});return {bs:bs,pos:pos,w:w,h:Math.max(0,y-G.SG)}}
   var ls=stack(L),rs=stack(R);
   var sideH=Math.max(ls.h,rs.h);
-  var rx=0,bw=sz.w,bh=sz.h,kp=[],startY=0,busOff=0;
+  var rx=0,bw=sz.w,bh=sz.h,kp=[],startY=0,busOff=0,gridRows=[];
   if(mb.length){
-    if(n.mode==='v'){
+    if(n.pdfWrapRows){
+      var rowCount=Math.min(n.pdfWrapRows,mb.length),rowSize=Math.ceil(mb.length/rowCount),groups=[];
+      for(var row=0;row<rowCount;row++)groups.push(Array.from({length:Math.min(rowSize,mb.length-row*rowSize)},function(_,index){return row*rowSize+index}));
+      var gap=n.gap||G.H,rowWidths=groups.map(function(indices){return indices.reduce(function(sum,index){return sum+mb[index].w},0)+gap*(indices.length-1)});
+      bw=Math.max(sz.w,Math.max.apply(null,rowWidths));rx=(bw-sz.w)/2;
+      startY=Math.max(sz.h,sideH)+G.LEVEL;
+      var rowY=startY;
+      groups.forEach(function(indices,rowIndex){
+        var rowWidth=rowWidths[rowIndex],rowHeight=0,x=(bw-rowWidth)/2;
+        indices.forEach(function(index){
+          kp[index]={dx:x,dy:rowY,row:rowIndex};
+          x+=mb[index].w+gap;rowHeight=Math.max(rowHeight,mb[index].h);
+        });
+        gridRows.push(indices);
+        rowY+=rowHeight+G.STACK;
+      });
+      bh=rowY-G.STACK;
+    }else if(n.mode==='v'){
       startY=Math.max(sz.h,sideH)+G.VGAP;var y=startY;
       mb.forEach(function(b){kp.push({dx:G.INDENT,dy:y});y+=b.h+G.STACK;bw=Math.max(bw,G.INDENT+b.w)});
       bh=y-G.STACK;
@@ -462,7 +479,7 @@ function lay(n,ignore,nodes,sizes){
   var rxs=rx+sz.w+G.SIDE;
   if(rs.bs.length)bw=Math.max(bw,rxs+rs.w);
   bw=Math.max(bw,rx+sz.w);bh=Math.max(bh,sideH);
-  return {n:n,w:bw,h:bh,rx:rx,cw:sz.w,ch:sz.h,mb:mb,kp:kp,ls:ls,rs:rs,startY:startY};
+  return {n:n,w:bw,h:bh,rx:rx,cw:sz.w,ch:sz.h,mb:mb,kp:kp,ls:ls,rs:rs,startY:startY,gridRows:gridRows};
 }
 function rpath(p,r){
   var d='M'+p[0][0]+' '+p[0][1];
@@ -486,18 +503,42 @@ function compute(ignore,nodes,sizes,countNodes){
     out.cards.push({n:n,x:px,y:py,w:cw,h:ch,kids:kidsOf(n.id,list).length});
     if(n.group){var cnt=(isPerson(n)?1:0)+descendants(n.id,countList).filter(isPerson).length;out.panels.push({x:x-16,y:py-34,w:b.w+32,h:b.h+34+18,label:n.dept||n.title,count:cnt,id:n.id})}
     var bottom=py+ch;
-    b.mb.forEach(function(kb,i){
-      var kx=x+b.kp[i].dx,ky=y+b.kp[i].dy,k=kb.n;
-      place(kb,kx,ky,d+1);
-      var kcx=kx+kb.rx+kb.cw/2;
-      if(n.mode==='v'&&kb.rx===0){
-        var sx=px+20,cy=ky+kb.ch/2;
-        out.wires.push({pts:[[sx,bottom],[sx,cy],[kx,cy]],to:kb.n.id,dot:1,w:wd(d)});
-      }else{
-        var bus=bottom+Math.min(22,(ky-bottom)/2);
-        out.wires.push({pts:[[px+cw/2,bottom],[px+cw/2,bus],[kcx,bus],[kcx,ky]],to:kb.n.id,dot:1,w:wd(d)});
+    b.mb.forEach(function(kb,i){place(kb,x+b.kp[i].dx,y+b.kp[i].dy,d+1)});
+    if(n.pdfWrapRows&&b.gridRows.length){
+      var parentCenter=px+cw/2,firstRow=b.gridRows[0],firstTop=y+b.kp[firstRow[0]].dy;
+      var firstBus=firstTop-42;
+      firstRow.forEach(function(index){
+        var kb=b.mb[index],kx=x+b.kp[index].dx,ky=y+b.kp[index].dy;
+        var panel=out.panels.filter(function(item){return item.id===kb.n.id})[0];
+        var sideX=(panel?panel.x:kx)-12,cardX=kx+kb.rx,cardY=ky+kb.ch/2;
+        out.wires.push({pts:[[parentCenter,bottom],[parentCenter,firstBus],[sideX,firstBus],[sideX,cardY],[cardX,cardY]],to:kb.n.id,dot:1,w:wd(d)});
+      });
+      if(b.gridRows.length>1){
+        var secondRow=b.gridRows[1],secondTop=y+b.kp[secondRow[0]].dy;
+        var secondBus=secondTop-42,outerX=Math.min.apply(null,firstRow.map(function(index){
+          var kb=b.mb[index],kx=x+b.kp[index].dx,panel=out.panels.filter(function(item){return item.id===kb.n.id})[0];
+          return (panel?panel.x:kx)-24;
+        }));
+        secondRow.forEach(function(index){
+          var kb=b.mb[index],kx=x+b.kp[index].dx,ky=y+b.kp[index].dy;
+          var panel=out.panels.filter(function(item){return item.id===kb.n.id})[0];
+          var sideX=(panel?panel.x:kx)-12,cardX=kx+kb.rx,cardY=ky+kb.ch/2;
+          out.wires.push({pts:[[parentCenter,bottom],[parentCenter,firstBus],[outerX,firstBus],[outerX,secondBus],[sideX,secondBus],[sideX,cardY],[cardX,cardY]],to:kb.n.id,dot:1,w:wd(d)});
+        });
       }
-    });
+    }else{
+      b.mb.forEach(function(kb,i){
+        var kx=x+b.kp[i].dx,ky=y+b.kp[i].dy,k=kb.n;
+        var kcx=kx+kb.rx+kb.cw/2;
+        if(n.mode==='v'&&kb.rx===0){
+          var sx=px+20,cy=ky+kb.ch/2;
+          out.wires.push({pts:[[sx,bottom],[sx,cy],[kx,cy]],to:kb.n.id,dot:1,w:wd(d)});
+        }else{
+          var bus=bottom+Math.min(22,(ky-bottom)/2);
+          out.wires.push({pts:[[px+cw/2,bottom],[px+cw/2,bus],[kcx,bus],[kcx,ky]],to:kb.n.id,dot:1,w:wd(d)});
+        }
+      });
+    }
     b.ls.bs.forEach(function(kb,i){
       var kx=px-G.SIDE-kb.w+(kb.w-kb.cw-kb.rx)*0, ky=y+b.ls.pos[i];
       kx=px-G.SIDE-kb.w;
@@ -1004,7 +1045,7 @@ function pdfDrawChart(doc,layout,originX,originY){
     doc.roundedRect(x,y,w,h,r,r,'FD');
     var lines=measure.text[n.id];
     if(lines.unit){
-      var shade=hex(tc);pdfSetFont(doc,'bold',PDF_ROLE);doc.setTextColor(shade[0]*.6,shade[1]*.6,shade[2]*.6);
+      var shade=hex(tc);pdfSetFont(doc,'bold',PDF_ROLE*scale);doc.setTextColor(shade[0]*.6,shade[1]*.6,shade[2]*.6);
       var step=PDF_ROLE*1.25*scale,start=y+(h-lines.roleLines.length*step)/2+PDF_ROLE*.85*scale;
       lines.roleLines.forEach(function(line,index){doc.text(line,x+w/2,start+index*step,{align:'center'})});
       return;
@@ -1099,14 +1140,15 @@ async function buildPdf(fmt,all,mode){
     }));
     pagePlan.forEach(function(_,index){if(index)doc.addPage('a3','landscape')});
   }else{
-    var tempFrame=pdfDrawFrame(doc,1,1,people,true),nodes=S.nodes;
+    var tempFrame=pdfDrawFrame(doc,1,1,people,true),nodes=S.nodes.map(function(node){return Object.assign({},node)});
+    nodes.filter(function(node){return node.id==='plant'})[0].pdfWrapRows=2;
     var measure=pdfMeasure(doc,nodes),chart=compute(all,nodes,measure.sizes,S.nodes);
     var scale=Math.min(tempFrame.w/Math.max(chart.W,1),tempFrame.h/Math.max(chart.H,1));
     pagePlan.push({kind:'chart',title:'',layout:{nodes:nodes,measure:measure,chart:chart,scale:scale,stats:pdfTextStats(chart,measure,scale)}});
   }
   var total=pagePlan.length,minName=Infinity,minRole=Infinity;
   pagePlan.forEach(function(plan,index){
-    if(index)doc.setPage(index+1);
+    if(multi||index)doc.setPage(index+1);
     var region=pdfDrawFrame(doc,index+1,total,people);
     if(plan.kind==='overview'){
       plan.region={x:region.x,y:region.y,w:region.w,h:134};

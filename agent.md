@@ -156,6 +156,7 @@ A hosted copy also exists as a Claude artifact (same code, jsPDF from cdnjs, `ca
 Headless Chromium via `playwright-core` (`executablePath: /opt/pw-browsers/chromium`, `--no-sandbox`). Block external hosts, serve jsPDF locally. Checks run each iteration:
 - 60 `.card` elements render; `compute(true)` yields **0 overlapping cards**.
 - `window.__ssi.pdf('a0', true)` resolves to a single-page Blob; `window.__ssi.pdf('a3', true, 'multi-a3')` resolves to the multi-page A3 Blob. Verify the page count, text bounds, font-size warning, all named people exactly once, group counts, and page numbering.
+- `node pdf-render-geometry.test.js` checks every jsPDF text item against its enclosing box and detects text/card overlaps across A0–A4 and every A3 multi-page output page.
 - Screenshots at 1440x900 light, 1440x900 dark, 390x844 light; hover (`[data-id="mech"]`), select (`[data-id="mm"]`), edit mode.
 - A static-server run: download event for `swift-strips-organization-chart-A3-multipage.pdf`, no page errors.
 Debug hook: `window.__ssi = {pdf, state, compute}`. Note: in headless runs the sheet's entrance animation can look invisible for ~1s; wait before screenshotting.

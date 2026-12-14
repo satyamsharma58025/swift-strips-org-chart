@@ -25,7 +25,7 @@ Social previews use `assets/site-preview.webp` (1200 × 630). The default Render
 - The chart opens on leadership; choose **Whole company** to fit everything, or select a department.
 - Drag to pan, Ctrl/⌘ + scroll or pinch to zoom, **F** fits the screen, **/** focuses search.
 - **Edit** → click a card to change name, phone, role, style, reporting line; add/delete/reorder; undo/redo.
-- **Export** → single-page vector PDF (A0–A4; A0 is recommended for the full chart, with a warning if text falls below print-size minimums) or multi-page A3 (leadership overview, small departments sharing pages with their own headings, and continuation pages as needed), plus CSV, JSON backup/import, and reset.
+- **Export** → single-page vector PDF (A0–A4; departments wrap into two rows, A0 is recommended, and below-minimum text triggers a warning) or multi-page A3 (leadership overview, small departments sharing pages with their own headings, and continuation pages as needed), plus CSV, JSON backup/import, and reset.
 - The site opens in light mode; the theme toggle switches modes until the page is reloaded.
 - Edits are saved in the browser (localStorage). Use JSON backup/import to move edits between devices,
   or edit the `SEED` array in `index.html` to change the default chart for everyone.
