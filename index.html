@@ -857,9 +857,10 @@ function pdfChart(fmt,all){
       var maxTitleLines=Math.max(1,Math.floor((c.h-nameLines.length*(nm+3)-(n.phone?13:0))/11));
       if(titleLines.length>maxTitleLines){titleLines=titleLines.slice(0,maxTitleLines);titleLines[maxTitleLines-1]=fit(titleLines[maxTitleLines-1],tw)}
       var total=(titleLines.length*11+nameLines.length*(nm+3)+(n.phone?13:0))*sy,yy=y+(h-total)/2;
-      doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(titleLines,tx,yy+8*sy,{charSpace:.3*sx});
+      doc.setTextColor(muted[0],muted[1],muted[2]);
+      for(var ti=0;ti<titleLines.length;ti++)doc.text(titleLines[ti],tx,yy+(8+ti*11)*sy,{charSpace:.3*sx});
       if(n.name)doc.setTextColor(navy[0],navy[1],navy[2]);else{doc.setFont('helvetica','italic');doc.setTextColor(140,155,175)}
-      doc.text(nameLines,tx,yy+(titleLines.length*11+nm*.82)*sy,{});
+      for(var ni=0;ni<nameLines.length;ni++)doc.text(nameLines[ni],tx,yy+(titleLines.length*11+nm*.82+ni*(nm+3))*sy,{});
       if(n.phone){doc.setFont('helvetica','normal');doc.setFontSize(11*sy*2.835);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(fmtPhone(n.phone),tx,yy+(titleLines.length*11+nameLines.length*(nm+3)+10)*sy)}
       if(n.collapsed&&!all){var cnt='+'+descendants(n.id).length;doc.setFont('helvetica','bold');doc.setFontSize(10*sx*2.835);var cw=doc.getTextWidth(cnt)+12*sx;doc.setFillColor(255,255,255);doc.setDrawColor(190,200,214);doc.roundedRect(x+w/2-cw/2,y+h-8*sy,cw,18*sy,9*ss,9*ss,'FD');doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(cnt,x+w/2,y+h+1*sy,{align:'center',baseline:'middle'})}
   });
