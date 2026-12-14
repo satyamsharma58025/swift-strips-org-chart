@@ -322,7 +322,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 <div class="menu glass" id="menu" hidden>
   <h3>Export and backup</h3>
   <label class="f" style="margin:0 0 8px"><span>PDF paper size (landscape)</span>
-    <select id="pgsz"><option value="a4">A4</option><option value="a3">A3</option><option value="a2" selected>A2 (wall poster)</option></select></label>
+    <select id="pgsz"><option value="a4">A4</option><option value="a3">A3</option><option value="a2">A2</option><option value="a1">A1</option><option value="a0" selected>A0 (wall chart)</option></select></label>
   <label class="chk"><input type="checkbox" id="pdfAll" checked> Include collapsed teams</label>
   <div class="list">
     <button class="pill primary" id="doPdf">Download PDF</button>
@@ -331,7 +331,7 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
     <button class="pill" id="doImport">Import backup</button>
     <button class="pill danger" id="doReset">Reset to original chart</button>
   </div>
-  <small>The chart always exports on one page. A2 is selected for better readability; print in landscape at actual size.</small>
+  <small>The chart always exports on one page. A0 is selected for best readability; print in landscape at actual size.</small>
   <input type="file" id="file" accept="application/json,.json" hidden>
 </div>
 
