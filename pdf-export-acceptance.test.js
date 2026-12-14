@@ -66,7 +66,7 @@ context.globalThis = context;
 vm.createContext(context);
 vm.runInContext(
   helpers + colors + pdfFunctions +
-    '\nglobalThis.testApi={pdfMeasure,pdfLayout,pdfDrawFrame,pdfDepartmentPagePlan,pdfOverviewNodes,pdfPeopleCount,pdfSubtreeIds,isPerson,descendants,compute,pdfSetFont};',
+    '\nglobalThis.testApi={pdfMeasure,pdfLayout,pdfDrawFrame,pdfDepartmentPagePlan,pdfOverviewNodes,pdfPeopleCount,pdfSubtreeIds,isPerson,descendants,compute,pdfSetFont,PDF_ROLE,PDF_LABEL};',
   context
 );
 
@@ -165,9 +165,9 @@ function routingFailures(layout) {
     headingOverlaps += overlaps(plan.layout.chart.panels.filter((panel) => topIds.includes(panel.id)));
     for (const panel of plan.layout.chart.panels) {
       const label = String(panel.label || '').toUpperCase();
-      context.pdfSetFont(doc, 'bold', 9.5);
+      context.pdfSetFont(doc, 'bold', context.testApi.PDF_LABEL);
       const labelWidth = doc.getTextWidth(label) + 0.4 * label.length;
-      context.pdfSetFont(doc, 'normal', 9.5);
+      context.pdfSetFont(doc, 'normal', context.testApi.PDF_LABEL);
       const countWidth = doc.getTextWidth(String(panel.count));
       if (20 + labelWidth + 5 + countWidth > panel.w + 0.01) panelWidthFailures++;
     }
@@ -177,7 +177,7 @@ function routingFailures(layout) {
     for (const card of realCards) {
       const metrics = plan.layout.measure.text[card.n.id];
       for (const [lines, size, style] of [
-        [metrics.roleLines, 9.5, 'bold'],
+        [metrics.roleLines, context.testApi.PDF_ROLE, 'bold'],
         [metrics.nameLines, metrics.nameSize, card.n.name ? 'bold' : 'italic'],
         [metrics.phoneLines, 11, 'normal']
       ]) {
@@ -187,7 +187,7 @@ function routingFailures(layout) {
         }
       }
       const contentHeight =
-        metrics.roleLines.length * 9.5 * 1.25 +
+        metrics.roleLines.length * context.testApi.PDF_ROLE * 1.25 +
         (metrics.nameLines.length ? (metrics.roleLines.length ? 4 : 0) + metrics.nameLines.length * metrics.nameSize * 1.3 : 0) +
         (metrics.phoneLines.length ? (metrics.roleLines.length || metrics.nameLines.length ? 4 : 0) + metrics.phoneLines.length * 11 * 1.25 : 0);
       if (contentHeight > plan.layout.measure.sizes[card.n.id].h - 16 + 0.01) paddingFailures++;
@@ -211,8 +211,8 @@ function routingFailures(layout) {
   }
   const sharedTitles = departmentPlans.map((plan) => plan.title);
   const expectedSharedPages = [
-    'Human Resources · Accounts · Store & Purchase · Civil',
-    'Quality · Dispatch · Imports · IT'
+    'Human Resources · Accounts · Store & Purchase · Quality',
+    'Dispatch · Imports · Civil · IT'
   ];
 
   const fixture = {
@@ -262,10 +262,11 @@ function routingFailures(layout) {
 
   check(results, 'A0 is one searchable vector page', pageCount(a0Buffer) === 1 && /BT/.test(a0Text) && /\bTj\b/.test(a0Text));
   check(results, 'Single-page departments use two rows and fill at least half the page height', departmentRows.size === 2 && a0Chart.H * a0Scale / a0Frame.h >= 0.5, `${departmentRows.size} rows, ${(a0Chart.H * a0Scale / a0Frame.h * 100).toFixed(1)}% height`);
-  check(results, 'A3 shared-page grouping totals seven pages', a3.pageCount === 7 && pageCount(a3Buffer) === 7, sharedTitles.join(' | '));
+  check(results, 'A3 shared-page grouping totals ten readable pages', a3.pageCount === 10 && pageCount(a3Buffer) === 10, sharedTitles.join(' | '));
   check(results, 'A3 overview is on page one with no blank pages', a3Contents[0].includes('LEADERSHIP') && a3Contents.every((page) => page.trim().length > 0) && !a3Contents.slice(1).some((page) => page.includes('LEADERSHIP')));
   check(results, 'Every A3 page meets the minimum font threshold', undersizedPages === 0, `${undersizedPages} undersized pages`);
   check(results, 'A3 names and roles meet 8pt/7pt minimums', a3.minName >= 8 && a3.minRole >= 7, `${a3.minName.toFixed(2)}pt / ${a3.minRole.toFixed(2)}pt`);
+  check(results, 'A3 names and roles exceed the previous minimum for readability', a3.minName >= 10 && a3.minRole >= 8, `${a3.minName.toFixed(2)}pt / ${a3.minRole.toFixed(2)}pt`);
   check(results, 'A0 text meets 8pt/7pt minimums', a0.minName >= 8 && a0.minRole >= 7, `${a0.minName.toFixed(2)}pt / ${a0.minRole.toFixed(2)}pt`);
   const smallerPageResults = [a2Single, a3Single, a4];
   check(results, 'A2-A4 below-minimum exports trigger the warning threshold', smallerPageResults.every((result) => !context.pdfFontPass({ name: result.minName, role: result.minRole })), smallerPageResults.map((result) => `${result.minName.toFixed(2)}pt / ${result.minRole.toFixed(2)}pt`).join(' | '));
