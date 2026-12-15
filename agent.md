@@ -102,7 +102,7 @@ Custom, deterministic, no library. `lay(n)` returns a box `{w,h,rx,...}` bottom-
 
 ### 4.3 Rendering
 Full DOM rebuild on every change (`renderWorld()`): ~60 absolutely positioned `.card` divs + one SVG for wires + `.panel` divs. Inspector (`renderSheet()`) is separate so typing doesn't lose focus (`live()` updates the world only).
-Pan/zoom: custom `#world` CSS transform; pointer events (drag, two-finger pinch), Ctrl/Cmd+wheel zoom, wheel pans; `fit()`, `frame()`, `focusCard()` animate with rAF (respects reduced motion).
+Pan/zoom: custom `#world` CSS transform; pointer events (drag, two-finger pinch), Ctrl/Cmd + wheel zoom, and frame-eased wheel/trackpad panning; `fit()`, `frame()`, `focusCard()` animate with rAF (respects reduced motion).
 
 ### 4.4 State, history, persistence
 - Undo/redo: JSON snapshots (`pushUndo`, max 120). `mutate()` for structural changes, `live()` for coalesced text typing.

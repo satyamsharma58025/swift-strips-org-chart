@@ -132,7 +132,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;z-index:1}
 #stage.panning{cursor:grabbing}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;contain:layout style}
-#stage.panning #world{will-change:transform}
+#stage.panning #world,#stage.moving #world{will-change:transform}
 #wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 #wires path{fill:none;stroke:var(--wire);stroke-linecap:round;stroke-linejoin:round}
 #wires circle{fill:var(--wire)}
@@ -809,7 +809,30 @@ function apply(){
   var level=$('#lvl'),label=Math.round(S.k*100)+'%';if(level.textContent!==label)level.textContent=label;
 }
 var anim=null,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+var wheelPanFrame=0,wheelPanTarget=null,wheelPanLast=0;
+function stopWheelPan(){
+  if(wheelPanFrame)cancelAnimationFrame(wheelPanFrame);
+  wheelPanFrame=0;wheelPanTarget=null;stage.classList.remove('moving');
+}
+function animateWheelPan(time){
+  if(!wheelPanTarget){wheelPanFrame=0;stage.classList.remove('moving');return}
+  var elapsed=Math.min(32,Math.max(0,time-wheelPanLast));wheelPanLast=time;
+  var dx=wheelPanTarget.tx-S.tx,dy=wheelPanTarget.ty-S.ty;
+  if(Math.abs(dx)+Math.abs(dy)<.15){
+    S.tx=wheelPanTarget.tx;S.ty=wheelPanTarget.ty;wheelPanTarget=null;wheelPanFrame=0;
+    stage.classList.remove('moving');apply();return;
+  }
+  var ease=1-Math.exp(-elapsed/55);
+  S.tx+=dx*ease;S.ty+=dy*ease;apply();wheelPanFrame=requestAnimationFrame(animateWheelPan);
+}
+function wheelPanBy(dx,dy){
+  if(reduce){S.tx-=dx;S.ty-=dy;apply();return}
+  if(!wheelPanTarget)wheelPanTarget={tx:S.tx,ty:S.ty};
+  wheelPanTarget.tx-=dx;wheelPanTarget.ty-=dy;stage.classList.add('moving');
+  if(!wheelPanFrame){wheelPanLast=performance.now();wheelPanFrame=requestAnimationFrame(animateWheelPan)}
+}
 function go(tx,ty,k,smooth){
+  stopWheelPan();
   cancelAnimationFrame(anim);
   if(!smooth||reduce){S.tx=tx;S.ty=ty;S.k=k;apply();return}
   var a=[S.tx,S.ty,S.k],t0=performance.now(),D=420;
@@ -835,7 +858,7 @@ function focusCard(id,k){
   var c=L.cards.filter(function(c){return c.n.id===id})[0];if(!c)return;
   S.fitted=false;frame(c.x-160,c.y-100,c.w+320,c.h+200,true,k||1);
 }
-function zoomAt(f,cx,cy){var k=Math.min(2.5,Math.max(.12,S.k*f));f=k/S.k;S.tx=cx-(cx-S.tx)*f;S.ty=cy-(cy-S.ty)*f;S.k=k;S.fitted=false;if(S.dock){S.dock=null;markDock()}apply()}
+function zoomAt(f,cx,cy){stopWheelPan();var k=Math.min(2.5,Math.max(.12,S.k*f));f=k/S.k;S.tx=cx-(cx-S.tx)*f;S.ty=cy-(cy-S.ty)*f;S.k=k;S.fitted=false;if(S.dock){S.dock=null;markDock()}apply()}
 
 var ptrs=new Map(),drag=null,pinch=null,pointerFrame=0;
 function flushPointerMove(){
@@ -851,6 +874,7 @@ function flushPointerMove(){
 }
 function schedulePointerMove(){if(!pointerFrame)pointerFrame=requestAnimationFrame(flushPointerMove)}
 stage.addEventListener('pointerdown',function(e){
+  stopWheelPan();
   if(pointerFrame){cancelAnimationFrame(pointerFrame);flushPointerMove()}
   if(e.target.closest('.tg'))return;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});S.moved=false;cancelAnimationFrame(anim);
@@ -867,9 +891,13 @@ stage.addEventListener('pointermove',function(e){
 function up(e){if(pointerFrame){cancelAnimationFrame(pointerFrame);flushPointerMove()}ptrs.delete(e.pointerId);if(ptrs.size<2){pinch=null;stage.classList.remove('panning')}if(!ptrs.size)drag=null}
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',function(e){
-  e.preventDefault();cancelAnimationFrame(anim);
-  if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*(e.deltaMode?.05:.01)),e.clientX,e.clientY);
-  else{S.tx-=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;S.ty-=e.shiftKey&&!e.deltaX?0:e.deltaY;S.fitted=false;apply()}
+  e.preventDefault();cancelAnimationFrame(anim);anim=null;
+  var unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1,dx=e.deltaX*unit,dy=e.deltaY*unit;
+  if(e.ctrlKey||e.metaKey){var speed=e.deltaMode===1?.05:e.deltaMode===2?1:.0025;zoomAt(Math.exp(-e.deltaY*speed),e.clientX,e.clientY)}
+  else{
+    if(e.shiftKey&&!dx){dx=dy;dy=0}
+    S.fitted=false;if(S.dock){S.dock=null;markDock()}wheelPanBy(dx,dy);
+  }
 },{passive:false});
 stage.addEventListener('click',function(e){
   var tg=e.target.closest('.tg');

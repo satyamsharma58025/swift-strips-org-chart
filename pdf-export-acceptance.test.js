@@ -159,6 +159,34 @@ function routingFailures(layout) {
   const lazyPdfEngine = await context.ensurePdfEngine();
   await context.ensurePdfEngine();
   check(results, 'PDF engine loads once on demand', lazyPdfEngine === eagerPdfEngine.jsPDF && pdfScriptLoads === 1);
+  const panStart = script.indexOf('var wheelPanFrame=0');
+  const panEnd = script.indexOf('\nfunction go(', panStart);
+  const panFrames = [];
+  const panContext = {
+    S: { tx: 0, ty: 0 },
+    stage: { classList: { add() {}, remove() {} } },
+    reduce: false,
+    performance: { now: () => 0 },
+    requestAnimationFrame(callback) { panFrames.push(callback); return panFrames.length },
+    cancelAnimationFrame() {},
+    apply() {}
+  };
+  vm.createContext(panContext);
+  vm.runInContext(script.slice(panStart, panEnd) +
+    '\nglobalThis.panTest={wheelPanBy:wheelPanBy,wheelPanFrame:function(){return wheelPanFrame}};',
+    panContext);
+  panContext.panTest.wheelPanBy(120, -60);
+  let time = 16;
+  panFrames.shift()(time);
+  const easingMovesTowardTarget = panContext.S.tx < 0 && panContext.S.tx > -120 &&
+    panContext.S.ty > 0 && panContext.S.ty < 60;
+  while (panFrames.length && time < 1600) {
+    time += 16;
+    panFrames.shift()(time);
+  }
+  check(results, 'Wheel panning eases smoothly to its target',
+    easingMovesTowardTarget && panContext.S.tx === -120 && panContext.S.ty === 60 &&
+    panContext.panTest.wheelPanFrame() === 0);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
   const frame = context.pdfDrawFrame(doc, 1, 1, context.pdfPeopleCount(nodes), true);
   const overviewNodes = context.pdfOverviewNodes(nodes);
