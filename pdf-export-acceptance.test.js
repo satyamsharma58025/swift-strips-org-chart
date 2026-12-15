@@ -145,6 +145,20 @@ function routingFailures(layout) {
   cycleFixture[2].parent = 'branch';
   check(results, 'Import validation rejects disconnected reporting cycles',
     context.validateNodes(cycleFixture) !== null);
+  const eagerPdfEngine = context.window.jspdf;
+  let pdfScriptLoads = 0;
+  context.window.jspdf = null;
+  context.document.createElement = () => ({});
+  context.document.head = {
+    appendChild(script) {
+      pdfScriptLoads++;
+      context.window.jspdf = eagerPdfEngine;
+      script.onload();
+    }
+  };
+  const lazyPdfEngine = await context.ensurePdfEngine();
+  await context.ensurePdfEngine();
+  check(results, 'PDF engine loads once on demand', lazyPdfEngine === eagerPdfEngine.jsPDF && pdfScriptLoads === 1);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
   const frame = context.pdfDrawFrame(doc, 1, 1, context.pdfPeopleCount(nodes), true);
   const overviewNodes = context.pdfOverviewNodes(nodes);

@@ -24,7 +24,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Libre+Baskerville:wght@700&display=swap">
-<script src="vendor/jspdf.umd.min.js"></script>
 <style>
 /* Layout concept: a full-bleed pan/zoom canvas of clear, refracting glass cards grouped into department panels,
    floating over an iridescent fluid ground (liquidGL look). Tricolour logo palette: saffron, green, navy. */
@@ -37,7 +36,7 @@
   --g-edge:rgba(255,255,255,.85); --g-hi:rgba(255,255,255,.98); --g-lo:rgba(80,90,160,.18); --g-glow:rgba(255,255,255,.35);
   --g-shadow:rgba(28,36,128,.24); --panel:rgba(255,255,255,.30); --panel-edge:rgba(255,255,255,.8);
   --field:rgba(255,255,255,.6); --field-edge:rgba(15,17,36,.13); --plate:#FFFFFF; --plate-edge:rgba(15,17,36,.09);
-  --blur:18px; --orb:.62; --chroma-r:rgba(255,80,150,.22); --chroma-b:rgba(50,170,255,.26);
+  --blur:8px; --orb:.62; --chroma-r:rgba(255,80,150,.22); --chroma-b:rgba(50,170,255,.26);
   --t-exec:#1C2480; --t-head:#12873A; --t-senior:#F27A10; --t-team:#6A7BA6; --t-unit:#6A6E92;
   --f1a:#5B74FF; --f1b:#7FDCFF; --f1c:#C3A8FF; --f1d:#FFD2B2; --f1e:#8EA0FF;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; --serif:"Libre Baskerville",Georgia,"Times New Roman",serif;
@@ -74,18 +73,18 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* iridescent ground behind the glass */
 #ambient{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--bg1),var(--bg0))}
 #ambient .layer{position:absolute;inset:-20%}
-.fl{position:absolute;left:50%;top:48%;border-radius:50%;opacity:var(--orb);will-change:transform;-webkit-mask-image:radial-gradient(closest-side,#000 28%,transparent 100%);mask-image:radial-gradient(closest-side,#000 28%,transparent 100%)}
-.f1{width:96vmax;height:96vmax;margin:-48vmax 0 0 -48vmax;background:conic-gradient(from 30deg,var(--f1a),var(--f1b),var(--f1c),var(--f1d),var(--f1e),var(--f1a));filter:blur(42px)}
-.f2{width:58vmax;height:58vmax;margin:-29vmax 0 0 -29vmax;background:conic-gradient(from 210deg,var(--f1b),var(--f1c),var(--f1a),var(--f1b));filter:blur(34px);opacity:calc(var(--orb) * .8)}
+.fl{position:absolute;left:50%;top:48%;border-radius:50%;opacity:var(--orb);-webkit-mask-image:radial-gradient(closest-side,#000 28%,transparent 100%);mask-image:radial-gradient(closest-side,#000 28%,transparent 100%)}
+.f1{width:96vmax;height:96vmax;margin:-48vmax 0 0 -48vmax;background:conic-gradient(from 30deg,var(--f1a),var(--f1b),var(--f1c),var(--f1d),var(--f1e),var(--f1a))}
+.f2{width:58vmax;height:58vmax;margin:-29vmax 0 0 -29vmax;background:conic-gradient(from 210deg,var(--f1b),var(--f1c),var(--f1a),var(--f1b));opacity:calc(var(--orb) * .8)}
 #ambient::after{content:"";position:absolute;inset:0;opacity:.4;
   background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:64px 64px}
 
 /* liquid glass: clear body, chromatic rim, specular edge */
 .glass{position:relative;
   background:linear-gradient(145deg,var(--g-a),var(--g-b));
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.9)) brightness(1.05);backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.9)) brightness(1.05);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.35));backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.35));
   border:1px solid var(--g-edge);
-  box-shadow:inset 1.4px 0 0 var(--chroma-r),inset -1.4px 0 0 var(--chroma-b),inset 0 1px 0 var(--g-hi),inset 0 -1px 0 var(--g-lo),inset 0 0 22px var(--g-glow),0 16px 36px -14px var(--g-shadow),0 2px 6px -2px var(--g-shadow)}
+  box-shadow:inset 0 1px 0 var(--g-hi),0 8px 20px -10px var(--g-shadow)}
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:linear-gradient(158deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,0) 34%),radial-gradient(90% 70% at 100% 110%,rgba(255,255,255,.18),transparent 60%);opacity:.9}
 .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
@@ -93,9 +92,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;opacity:.75}
 @supports not (backdrop-filter:blur(1px)){.glass{background:var(--bg1)}}
-/* fluid refraction on the floating chrome (Chromium); other browsers keep the blur above */
-.bar,.dock,.zoom,.sheet,.menu{-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.9)) brightness(1.05);backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.9)) brightness(1.05)}
-@supports (backdrop-filter:url(#lg)){.bar,.dock,.zoom{backdrop-filter:blur(10px) saturate(var(--sat,1.9)) brightness(1.05) url(#lg)}}
+.bar,.dock,.zoom,.sheet,.menu{-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.35));backdrop-filter:blur(var(--blur)) saturate(var(--sat,1.35))}
 
 /* header */
 .bar{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top,0px));
@@ -134,7 +131,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* stage */
 #stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;z-index:1}
 #stage.panning{cursor:grabbing}
-#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;contain:layout style}
+#stage.panning #world{will-change:transform}
 #wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 #wires path{fill:none;stroke:var(--wire);stroke-linecap:round;stroke-linejoin:round}
 #wires circle{fill:var(--wire)}
@@ -150,16 +148,16 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .card{position:absolute;border-radius:var(--r,18px);display:flex;align-items:center;gap:var(--gp,10px);padding:0 var(--pd,12px);text-align:left;user-select:none;-webkit-user-select:none;
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) var(--ta,16%),var(--g-a)),color-mix(in srgb,var(--tc) var(--tb,5%),var(--g-b)));
   -webkit-backdrop-filter:none;backdrop-filter:none;
-  box-shadow:inset 1.4px 0 0 var(--chroma-r),inset -1.4px 0 0 var(--chroma-b),inset 0 1px 0 var(--g-hi),inset 0 -1px 0 var(--g-lo),0 var(--sy,14px) var(--sb,32px) -12px var(--g-shadow),0 2px 6px -2px var(--g-shadow);
-  transition:opacity .2s,transform .15s,box-shadow .2s;cursor:pointer}
+  box-shadow:inset 0 1px 0 var(--g-hi),0 var(--sy,8px) var(--sb,18px) -10px var(--g-shadow);
+  transition:opacity .15s,transform .12s;cursor:pointer}
 /* seniority = elevation, size, tint and weight. Team cards recede, executives lead. */
-.card.t-exec{--r:26px;--pd:18px;--gp:16px;--ta:30%;--tb:10%;--sy:26px;--sb:56px;border-color:color-mix(in srgb,var(--tc) 55%,var(--g-edge))}
-.card.t-exec.md-card,.card.t-exec.ceo-card{--r:30px;--pd:20px;--gp:18px;--ta:34%;--tb:12%;--sy:30px;--sb:64px}
-.card.t-exec.md-card{border-color:color-mix(in srgb,#D98A1B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #D98A1B,inset 0 1px 0 var(--g-hi),0 28px 60px -16px var(--g-shadow)}
-.card.t-exec.ceo-card{border-color:color-mix(in srgb,#16834B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #16834B,inset 0 1px 0 var(--g-hi),0 28px 60px -16px var(--g-shadow)}
-.card.t-head{--r:22px;--pd:16px;--gp:13px;--ta:24%;--tb:8%;--sy:20px;--sb:44px;border-color:color-mix(in srgb,var(--tc) 45%,var(--g-edge))}
-.card.t-senior{--r:20px;--pd:15px;--gp:12px;--ta:22%;--tb:8%;--sy:15px;--sb:32px;border-left:3px solid color-mix(in srgb,var(--tc) 72%,var(--g-edge))}
-.card.t-team{--r:15px;--pd:11px;--gp:9px;--ta:3%;--tb:1%;--sy:6px;--sb:14px;border-color:color-mix(in srgb,var(--g-edge) 55%,transparent)}
+.card.t-exec{--r:26px;--pd:18px;--gp:16px;--ta:30%;--tb:10%;--sy:18px;--sb:32px;border-color:color-mix(in srgb,var(--tc) 55%,var(--g-edge))}
+.card.t-exec.md-card,.card.t-exec.ceo-card{--r:30px;--pd:20px;--gp:18px;--ta:34%;--tb:12%;--sy:20px;--sb:36px}
+.card.t-exec.md-card{border-color:color-mix(in srgb,#D98A1B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #D98A1B,0 16px 32px -12px var(--g-shadow)}
+.card.t-exec.ceo-card{border-color:color-mix(in srgb,#16834B 62%,var(--g-edge));box-shadow:inset 4px 0 0 #16834B,0 16px 32px -12px var(--g-shadow)}
+.card.t-head{--r:22px;--pd:16px;--gp:13px;--ta:24%;--tb:8%;--sy:14px;--sb:24px;border-color:color-mix(in srgb,var(--tc) 45%,var(--g-edge))}
+.card.t-senior{--r:20px;--pd:15px;--gp:12px;--ta:22%;--tb:8%;--sy:10px;--sb:18px;border-left:3px solid color-mix(in srgb,var(--tc) 72%,var(--g-edge))}
+.card.t-team{--r:15px;--pd:11px;--gp:9px;--ta:3%;--tb:1%;--sy:4px;--sb:10px;border-color:color-mix(in srgb,var(--g-edge) 55%,transparent)}
 .card::before{background:linear-gradient(158deg,rgba(255,255,255,.4),rgba(255,255,255,0) 40%);opacity:.7}
 .card::after{display:none}
 .card:hover{transform:translateY(-2px);z-index:2}
@@ -289,7 +287,6 @@ label.f select{appearance:none;background-image:linear-gradient(45deg,transparen
 </head>
 <body>
 <div id="ambient" aria-hidden="true"><div class="layer" id="amb"><i class="fl f1"></i><i class="fl f2"></i></div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <header class="bar glass" role="banner">
   <div class="brand">
@@ -858,7 +855,7 @@ stage.addEventListener('pointerdown',function(e){
   if(e.target.closest('.tg'))return;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});S.moved=false;cancelAnimationFrame(anim);
   if(ptrs.size===1)drag={id:e.pointerId,x:e.clientX,y:e.clientY,tx:S.tx,ty:S.ty};
-  else if(ptrs.size===2){var p=[...ptrs.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),k:S.k};drag=null}
+  else if(ptrs.size===2){var p=[...ptrs.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),k:S.k};drag=null;stage.classList.add('panning')}
 });
 stage.addEventListener('pointermove',function(e){
   if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -867,7 +864,7 @@ stage.addEventListener('pointermove',function(e){
   if(!S.moved&&Math.hypot(dx,dy)>5){S.moved=true;stage.classList.add('panning');try{stage.setPointerCapture(e.pointerId)}catch(_){}}
   if(S.moved)schedulePointerMove();
 });
-function up(e){if(pointerFrame){cancelAnimationFrame(pointerFrame);flushPointerMove()}ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size){drag=null;stage.classList.remove('panning')}}
+function up(e){if(pointerFrame){cancelAnimationFrame(pointerFrame);flushPointerMove()}ptrs.delete(e.pointerId);if(ptrs.size<2){pinch=null;stage.classList.remove('panning')}if(!ptrs.size)drag=null}
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',function(e){
   e.preventDefault();cancelAnimationFrame(anim);
@@ -1278,9 +1275,27 @@ function pdfDrawOverview(doc,plan,nodes){
 function pdfChart(fmt,all,mode){
   return buildPdf(fmt,all,mode||'single').then(function(result){return result.blob});
 }
+var pdfEnginePromise=null;
+function ensurePdfEngine(){
+  var current=window.jspdf&&window.jspdf.jsPDF;
+  if(current)return Promise.resolve(current);
+  if(!pdfEnginePromise){
+    pdfEnginePromise=new Promise(function(resolve,reject){
+      var script=document.createElement('script');
+      script.src='vendor/jspdf.umd.min.js';
+      script.onload=function(){
+        var loaded=window.jspdf&&window.jspdf.jsPDF;
+        if(loaded){resolve(loaded);return}
+        pdfEnginePromise=null;reject(new Error('PDF engine did not load'));
+      };
+      script.onerror=function(){pdfEnginePromise=null;reject(new Error('PDF engine did not load'))};
+      document.head.appendChild(script);
+    });
+  }
+  return pdfEnginePromise;
+}
 async function buildPdf(fmt,all,mode){
-  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-  var jp=window.jspdf&&window.jspdf.jsPDF;if(!jp)throw new Error('PDF engine did not load');
+  var jp=await ensurePdfEngine();
   var multi=mode==='multi-a3',pageFormat=multi?'a3':fmt;
   var doc=new jp({orientation:'landscape',unit:'mm',format:pageFormat,compress:true});
   var people=pdfPeopleCount(S.nodes);
