@@ -125,10 +125,30 @@ function routingFailures(layout) {
 
 (async function run() {
   const results = [];
+  const treeFixture = [
+    { id: 'root', parent: null, tier: 'exec', title: 'Root', name: '', phone: '', mode: 'h', side: '', group: false, dept: '', gap: 0, lvl: 0, note: '', collapsed: false },
+    { id: 'branch', parent: 'root', tier: 'head', title: 'Branch', name: '', phone: '', mode: 'h', side: '', group: false, dept: '', gap: 0, lvl: 0, note: '', collapsed: false },
+    { id: 'leaf', parent: 'branch', tier: 'team', title: 'Leaf', name: '', phone: '', mode: 'h', side: '', group: false, dept: '', gap: 0, lvl: 0, note: '', collapsed: false },
+    { id: 'peer', parent: 'root', tier: 'team', title: 'Peer', name: '', phone: '', mode: 'h', side: '', group: false, dept: '', gap: 0, lvl: 0, note: '', collapsed: false }
+  ];
+  check(results, 'Seed chart passes structural validation',
+    context.validateNodes(context.normalizeNodes(nodes)) === null);
+  check(results, 'Tree index counts descendants and refreshes after reparenting',
+    context.descendantCount('branch', treeFixture) === 1 &&
+    context.descendants('root', treeFixture).length === 3);
+  treeFixture[3].parent = 'branch';
+  context.invalidateTreeIndex(treeFixture);
+  check(results, 'Tree index refresh reflects hierarchy changes',
+    context.descendantCount('branch', treeFixture) === 2);
+  const cycleFixture = treeFixture.map((node) => ({ ...node }));
+  cycleFixture[1].parent = 'leaf';
+  cycleFixture[2].parent = 'branch';
+  check(results, 'Import validation rejects disconnected reporting cycles',
+    context.validateNodes(cycleFixture) !== null);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
   const frame = context.pdfDrawFrame(doc, 1, 1, context.pdfPeopleCount(nodes), true);
   const overviewNodes = context.pdfOverviewNodes(nodes);
-  const overviewLayout = context.pdfLayout(doc, overviewNodes, true, { w: frame.w, h: 134 }, nodes);
+  const overviewLayout = context.pdfLayout(doc, overviewNodes, true, { w: frame.w, h: 145 }, nodes);
   const departmentPlans = context.pdfDepartmentPagePlan(doc, nodes, true, { w: frame.w, h: frame.h });
   const plans = [{ title: 'Leadership and department overview', layout: overviewLayout }, ...departmentPlans];
   const a0Doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a0' });
@@ -211,8 +231,9 @@ function routingFailures(layout) {
   }
   const sharedTitles = departmentPlans.map((plan) => plan.title);
   const expectedSharedPages = [
-    'Human Resources · Accounts · Store & Purchase · Quality',
-    'Dispatch · Imports · Civil · IT'
+    'Human Resources · Store & Purchase · Quality',
+    'Accounts · Imports · Civil',
+    'Dispatch · IT'
   ];
 
   const fixture = {
@@ -262,14 +283,13 @@ function routingFailures(layout) {
 
   check(results, 'A0 is one searchable vector page', pageCount(a0Buffer) === 1 && /BT/.test(a0Text) && /\bTj\b/.test(a0Text));
   check(results, 'Single-page departments use two rows and fill at least half the page height', departmentRows.size === 2 && a0Chart.H * a0Scale / a0Frame.h >= 0.5, `${departmentRows.size} rows, ${(a0Chart.H * a0Scale / a0Frame.h * 100).toFixed(1)}% height`);
-  check(results, 'A3 shared-page grouping totals ten readable pages', a3.pageCount === 10 && pageCount(a3Buffer) === 10, sharedTitles.join(' | '));
+  check(results, 'A3 page count matches the readability-driven page plan', a3.pageCount === plans.length && pageCount(a3Buffer) === plans.length, sharedTitles.join(' | '));
   check(results, 'A3 overview is on page one with no blank pages', a3Contents[0].includes('LEADERSHIP') && a3Contents.every((page) => page.trim().length > 0) && !a3Contents.slice(1).some((page) => page.includes('LEADERSHIP')));
   check(results, 'Every A3 page meets the minimum font threshold', undersizedPages === 0, `${undersizedPages} undersized pages`);
-  check(results, 'A3 names and roles meet 8pt/7pt minimums', a3.minName >= 8 && a3.minRole >= 7, `${a3.minName.toFixed(2)}pt / ${a3.minRole.toFixed(2)}pt`);
-  check(results, 'A3 names and roles exceed the previous minimum for readability', a3.minName >= 10 && a3.minRole >= 8, `${a3.minName.toFixed(2)}pt / ${a3.minRole.toFixed(2)}pt`);
+  check(results, 'A3 names and roles meet the new 13pt/10pt targets', a3.minName >= 13 && a3.minRole >= 10, `${a3.minName.toFixed(2)}pt / ${a3.minRole.toFixed(2)}pt`);
   check(results, 'A0 text meets 8pt/7pt minimums', a0.minName >= 8 && a0.minRole >= 7, `${a0.minName.toFixed(2)}pt / ${a0.minRole.toFixed(2)}pt`);
   const smallerPageResults = [a2Single, a3Single, a4];
-  check(results, 'A2-A4 below-minimum exports trigger the warning threshold', smallerPageResults.every((result) => !context.pdfFontPass({ name: result.minName, role: result.minRole })), smallerPageResults.map((result) => `${result.minName.toFixed(2)}pt / ${result.minRole.toFixed(2)}pt`).join(' | '));
+  check(results, 'A2-A4 below-minimum exports trigger the warning threshold', smallerPageResults.every((result) => !context.pdfWarningPass({ name: result.minName, role: result.minRole })), smallerPageResults.map((result) => `${result.minName.toFixed(2)}pt / ${result.minRole.toFixed(2)}pt`).join(' | '));
   check(results, 'All 55 people and source nodes appear exactly once', people.length === 55 && missingOrRepeated.length === 0, missingOrRepeated.map(([id]) => id).join(', ') || '55 named people, all source nodes unique');
   check(results, 'Required group counts match', JSON.stringify(actualCounts) === JSON.stringify(expectedCounts), JSON.stringify(actualCounts));
   check(results, 'Cards and department headings do not overlap', cardOverlaps === 0 && headingOverlaps === 0, `cards=${cardOverlaps}, headings=${headingOverlaps}`);

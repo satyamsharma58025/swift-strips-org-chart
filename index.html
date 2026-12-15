@@ -423,9 +423,76 @@ var S={nodes:fromSeed(),sel:null,edit:false,q:'',tx:0,ty:0,k:1,undo:[],redo:[],m
 var $=function(s){return document.querySelector(s)};
 var stage=$('#stage'),world=$('#world'),cardsEl=$('#cards'),wires=$('#wires'),panelsEl=$('#panels'),sheet=$('#sheet');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function byId(id){for(var i=0;i<S.nodes.length;i++)if(S.nodes[i].id===id)return S.nodes[i];return null}
-function kidsOf(id,nodes){return (nodes||S.nodes).filter(function(n){return n.parent===id})}
-function descendants(id,nodes){var list=nodes||S.nodes,out=[],st=[id];while(st.length){var c=st.pop();kidsOf(c,list).forEach(function(k){out.push(k);st.push(k.id)})}return out}
+function byId(id){return treeIndex(S.nodes).byId[id]||null}
+var treeIndexes=new WeakMap();
+function treeIndex(nodes){
+  var list=nodes||S.nodes,cached=treeIndexes.get(list);
+  if(cached)return cached;
+  var byId=Object.create(null),children=Object.create(null),roots=[],order=[];
+  list.forEach(function(n){byId[n.id]=n;children[n.id]=[]});
+  list.forEach(function(n){if(n.parent&&children[n.parent])children[n.parent].push(n);else if(!n.parent)roots.push(n)});
+  var stack=roots.slice();
+  while(stack.length){var n=stack.pop();order.push(n);children[n.id].forEach(function(k){stack.push(k)})}
+  var counts=Object.create(null),peopleCounts=Object.create(null);
+  for(var i=order.length-1;i>=0;i--){
+    var n=order[i],count=0,people=0;
+    children[n.id].forEach(function(k){count+=1+(counts[k.id]||0);people+=(isPerson(k)?1:0)+(peopleCounts[k.id]||0)});
+    counts[n.id]=count;peopleCounts[n.id]=people;
+  }
+  cached={byId:byId,children:children,descendantCounts:counts,descendantPeople:peopleCounts};
+  treeIndexes.set(list,cached);
+  return cached;
+}
+function invalidateTreeIndex(nodes){treeIndexes.delete(nodes||S.nodes)}
+function kidsOf(id,nodes){var children=treeIndex(nodes||S.nodes).children;return children[id]||[]}
+function descendants(id,nodes){
+  var index=treeIndex(nodes||S.nodes),out=[],stack=kidsOf(id,nodes).slice();
+  while(stack.length){var n=stack.pop();out.push(n);var kids=index.children[n.id]||[];for(var i=0;i<kids.length;i++)stack.push(kids[i])}
+  return out;
+}
+function descendantCount(id,nodes){return treeIndex(nodes||S.nodes).descendantCounts[id]||0}
+function descendantPeople(id,nodes){return treeIndex(nodes||S.nodes).descendantPeople[id]||0}
+function normalizeNodes(nodes){
+  return nodes.map(function(n){return {
+    id:n&&n.id,parent:n&&n.parent||null,tier:n&&n.tier,title:n&&n.title||'',
+    name:n&&n.name||'',phone:n&&n.phone||'',mode:n&&n.mode||'h',
+    side:n&&n.side||'',group:!!(n&&n.group),dept:n&&n.dept||'',
+    gap:n&&Number.isFinite(n.gap)?n.gap:0,lvl:n&&Number.isFinite(n.lvl)?n.lvl:0,
+    note:n&&n.note||'',collapsed:!!(n&&n.collapsed)
+  }});
+}
+function validateNodes(nodes){
+  if(!Array.isArray(nodes)||!nodes.length||nodes.length>500)return 'The chart must contain between 1 and 500 entries.';
+  var ids=Object.create(null),children=Object.create(null),roots=[];
+  for(var i=0;i<nodes.length;i++){
+    var n=nodes[i];
+    if(!n||typeof n.id!=='string'||!/^[A-Za-z0-9_-]+$/.test(n.id)||ids[n.id])return 'Every entry needs a unique, valid ID.';
+    if(!TIER[n.tier]||typeof n.title!=='string'||n.title.length>60||
+       typeof n.name!=='string'||n.name.length>60||typeof n.phone!=='string'||n.phone.length>20||
+       typeof n.dept!=='string'||n.dept.length>40||typeof n.note!=='string'||n.note.length>400||
+       (n.mode!=='h'&&n.mode!=='v')||!['','l','r'].includes(n.side)||
+       !Number.isFinite(n.gap)||!Number.isFinite(n.lvl))return 'An entry contains invalid chart data.';
+    ids[n.id]=n;children[n.id]=[];
+    if(!n.parent)roots.push(n);
+  }
+  if(roots.length!==1)return 'The chart must have exactly one root entry.';
+  for(var j=0;j<nodes.length;j++){
+    var node=nodes[j];
+    if(node.parent){
+      if(typeof node.parent!=='string'||!ids[node.parent]||node.parent===node.id)return 'An entry refers to a missing or invalid manager.';
+      children[node.parent].push(node);
+    }
+  }
+  var seen=Object.create(null),stack=[{node:roots[0],depth:0}],visited=0;
+  while(stack.length){
+    var entry=stack.pop(),current=entry.node;
+    if(seen[current.id])return 'The chart contains a reporting cycle.';
+    if(entry.depth>64)return 'The chart exceeds the maximum reporting depth.';
+    seen[current.id]=1;visited++;
+    children[current.id].forEach(function(child){stack.push({node:child,depth:entry.depth+1})});
+  }
+  return visited===nodes.length?null:'The chart contains entries disconnected from its root.';
+}
 function isPerson(n){return n.tier!=='unit'&&!!n.name}
 function deptOf(n){var c=n;while(c){if(c.group)return c;c=byId(c.parent)}return null}
 function fmtPhone(p){var d=String(p||'').replace(/\D/g,'');return d.length===10?d.slice(0,5)+' '+d.slice(5):(p||'')}
@@ -502,7 +569,7 @@ function compute(ignore,nodes,sizes,countNodes){
     var n=b.n,px=x+b.rx,py=y,cw=b.cw,ch=b.ch;
     var hidden=n.collapsed&&!ignore;
     out.cards.push({n:n,x:px,y:py,w:cw,h:ch,kids:kidsOf(n.id,list).length});
-    if(n.group){var cnt=(isPerson(n)?1:0)+descendants(n.id,countList).filter(isPerson).length;out.panels.push({x:x-16,y:py-34,w:b.w+32,h:b.h+34+18,label:n.dept||n.title,count:cnt,id:n.id})}
+    if(n.group){var cnt=(isPerson(n)?1:0)+descendantPeople(n.id,countList);out.panels.push({x:x-16,y:py-34,w:b.w+32,h:b.h+34+18,label:n.dept||n.title,count:cnt,id:n.id})}
     var bottom=py+ch;
     b.mb.forEach(function(kb,i){place(kb,x+b.kp[i].dx,y+b.kp[i].dy,d+1)});
     if(n.pdfWrapRows&&b.gridRows.length){
@@ -586,7 +653,7 @@ function renderWorld(){
     if(n.tier==='unit')inner='<span class="ut">'+esc(n.title)+'</span>';
     else inner='<span class="av" aria-hidden="true">'+esc(ini(n.name))+'</span><span class="tx">'+(n.id==='md'?'<span class="exec-kicker">Board leadership</span>':n.id==='ceo'?'<span class="exec-kicker">Executive leadership</span>':'')+'<span class="ti">'+esc(n.title)+'</span><span class="nm'+(n.name?'':' vac')+'">'+esc(plain(n))+'</span>'+(n.phone?'<span class="ph">'+esc(fmtPhone(n.phone))+'</span>':'')+'</span>';
     var tg='';
-    if(c.kids){var tot=descendants(n.id).length;tg='<button class="tg'+(n.collapsed?' closed':'')+'" data-tg="'+n.id+'" aria-label="'+(n.collapsed?'Expand':'Collapse')+' '+esc(n.title)+'" aria-expanded="'+(!n.collapsed)+'"><svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.5 3 3 3-3"/></svg>'+(n.collapsed?'+'+tot:'')+'</button>'}
+    if(c.kids){var tot=descendantCount(n.id);tg='<button class="tg'+(n.collapsed?' closed':'')+'" data-tg="'+n.id+'" aria-label="'+(n.collapsed?'Expand':'Collapse')+' '+esc(n.title)+'" aria-expanded="'+(!n.collapsed)+'"><svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.5 3 3 3-3"/></svg>'+(n.collapsed?'+'+tot:'')+'</button>'}
     var tone=n.id==='md'?'#C46B12':n.id==='ceo'?'#16834B':'var(--t-'+n.tier+')';
     return '<div class="'+cls+'" role="listitem" tabindex="0" data-id="'+n.id+'" aria-label="'+esc(n.title+(n.name?', '+n.name:''))+'" style="left:'+c.x+'px;top:'+c.y+'px;width:'+c.w+'px;height:'+c.h+'px;--tc:'+tone+'">'+inner+tg+'</div>';
   }).join('');
@@ -629,7 +696,13 @@ function updateGroupLabel(n){
   if(L){var panel=L.panels.filter(function(p){return p.id===n.id})[0];if(panel)panel.label=label}
 }
 var hoverId=null;
-function chainOf(id){var set={};set[id]=1;var c=byId(id);while(c&&c.parent){set[c.parent]=1;c=byId(c.parent)}descendants(id).forEach(function(x){set[x.id]=1});return set}
+function chainOf(id){
+  var index=treeIndex(S.nodes),set=Object.create(null),node=index.byId[id],stack=kidsOf(id).slice();
+  set[id]=1;
+  while(node&&node.parent){set[node.parent]=1;node=index.byId[node.parent]}
+  while(stack.length){var child=stack.pop();set[child.id]=1;var kids=index.children[child.id]||[];for(var i=0;i<kids.length;i++)stack.push(kids[i])}
+  return set;
+}
 function setChain(id){
   if(!id){
     world.classList.remove('chain');
@@ -706,6 +779,7 @@ function persist(){
   else setStatus(local?'Saved on this device':'Not saved',!local);
 }
 function afterChange(sheetToo){
+  invalidateTreeIndex();
   if(S.sel&&!byId(S.sel))S.sel=null;
   renderWorld();updateHeader();if(sheetToo!==false)renderSheet();updUR();persistSoon();
 }
@@ -722,7 +796,14 @@ function live(fn,n,field){
   updateHeader();persistSoon();
 }
 function load(){
-  try{var j=localStorage.getItem(KEY);if(j){var a=JSON.parse(j);if(Array.isArray(a)&&a.length)S.nodes=a}}catch(e){}
+  var j;
+  try{j=localStorage.getItem(KEY)}catch(e){setStatus('Storage unavailable',true);return}
+  if(!j)return;
+  try{
+    var a=normalizeNodes(JSON.parse(j)),problem=validateNodes(a);
+    if(problem)throw new Error(problem);
+    S.nodes=a;
+  }catch(e){setStatus('Saved chart is invalid',true);toast('Saved chart could not be loaded. The original chart is restored.')}
 }
 
 /* ---------- viewport ---------- */
@@ -904,12 +985,17 @@ $('#doCsv').onclick=async function(){
 $('#doJson').onclick=async function(){var ok=await saveFile('swift-strips-org-chart-backup.json',new Blob([JSON.stringify({app:'swift-strips-orgchart',v:1,nodes:S.nodes},null,1)],{type:'application/json'}));if(ok)closeMenu()};
 $('#doImport').onclick=function(){$('#file').click()};
 $('#file').onchange=function(){
-  var f=this.files[0];if(!f)return;var r=new FileReader();
-  r.onload=function(){try{var o=JSON.parse(r.result),a=Array.isArray(o)?o:o.nodes;
-    if(!Array.isArray(a)||!a.length||!a.every(function(n){return n&&n.id&&TIER[n.tier]}))throw 0;
-    if(a.filter(function(n){return !n.parent}).length!==1)throw 0;
-    mutate(function(){S.nodes=a.map(function(n){return Object.assign({title:'',name:'',phone:'',mode:'h',side:'',group:false,dept:'',gap:0,lvl:0,note:'',collapsed:false},n)});S.sel=null});fit(true);closeMenu();toast('Backup imported')
-  }catch(e){toast('That file isn’t a Swift Strips chart backup')}};
+  var f=this.files[0];if(!f)return;
+  if(f.size>1048576){toast('Backup files must be smaller than 1 MB');this.value='';return}
+  var r=new FileReader();
+  r.onload=function(){try{
+    var o=JSON.parse(r.result),source=Array.isArray(o)?o:o.nodes;
+    if(!Array.isArray(source)||source.length>500)throw new Error('The chart must contain at most 500 entries.');
+    var nodes=normalizeNodes(source),problem=validateNodes(nodes);
+    if(problem)throw new Error(problem);
+    mutate(function(){S.nodes=nodes;S.sel=null});fit(true);closeMenu();toast('Backup imported')
+  }catch(e){toast('That file isn’t a valid chart backup: '+(e.message||'invalid data'))}};
+  r.onerror=function(){toast('The backup file could not be read')};
   r.readAsText(f);this.value='';
 };
 $('#doReset').onclick=function(){
@@ -917,7 +1003,7 @@ $('#doReset').onclick=function(){
   delete this.dataset.arm;this.textContent='Reset to original chart';mutate(function(){S.nodes=fromSeed();S.sel=null});fit(true);closeMenu();toast('Chart reset to the original')
 };
 
-var PDF_PT=2.834645669,PDF_ROLE=11.5,PDF_LABEL=9.5,PDF_PAD=8,PDF_BLOCK_GAP=4;
+var PDF_PT=2.834645669,PDF_ROLE=13,PDF_LABEL=11,PDF_MIN_NAME=13,PDF_MIN_ROLE=10,PDF_PAD=8,PDF_BLOCK_GAP=4;
 function pdfNameSize(n){return n.tier==='exec'?24:n.tier==='head'?19:n.tier==='senior'?17:15.5}
 function pdfAvatarSize(n){return n.tier==='exec'?56:n.tier==='head'?46:n.tier==='senior'?36:28}
 function pdfSetFont(doc,style,size){doc.setFont('helvetica',style);doc.setFontSize(size*PDF_PT)}
@@ -965,7 +1051,8 @@ function pdfTextStats(layout,measure,scale){
   });
   return {name:name,role:role};
 }
-function pdfFontPass(stats){return stats.name===Infinity||stats.name>=10&& (stats.role===Infinity||stats.role>=8)}
+function pdfFontPass(stats){return stats.name===Infinity||stats.name>=PDF_MIN_NAME&&(stats.role===Infinity||stats.role>=PDF_MIN_ROLE)}
+function pdfWarningPass(stats){return stats.name===Infinity||stats.name>=8&&(stats.role===Infinity||stats.role>=7)}
 function pdfSubtreeIds(id,nodes,all){
   var out=[id],node=nodes.filter(function(n){return n.id===id})[0];
   if(!node||!all&&node.collapsed)return out;
@@ -1068,7 +1155,7 @@ function pdfDepartmentPagePlan(doc,nodes,all,region){
     }).filter(function(candidate){return candidate.layout.fit});
     if(!candidates.length){bins.push({items:[item]});return}
     candidates.sort(function(a,b){
-      function slack(layout){return Math.min(layout.stats.name===Infinity?Infinity:layout.stats.name-8,layout.stats.role===Infinity?Infinity:layout.stats.role-7)}
+      function slack(layout){return Math.min(layout.stats.name===Infinity?Infinity:layout.stats.name-PDF_MIN_NAME,layout.stats.role===Infinity?Infinity:layout.stats.role-PDF_MIN_ROLE)}
       return slack(a.layout)-slack(b.layout);
     });
     bins[candidates[0].index].items.push(item);
@@ -1147,45 +1234,45 @@ function pdfDrawFrame(doc,pageNo,pageCount,totalPeople,geometryOnly){
   var divider=top+23*factor,frame={x:margin,y:divider+10*factor,w:pw-margin*2,h:ph-(divider+10*factor)-14,divider:divider,factor:factor};
   if(geometryOnly)return frame;
   try{doc.addImage(LOGO,'PNG',margin,top,logoSize,logoSize)}catch(e){}
-  doc.setFont('times','bold');doc.setFontSize(18*factor);doc.setTextColor(28,36,128);
+  doc.setFont('times','bold');doc.setFontSize(20*factor);doc.setTextColor(28,36,128);
   doc.text('Swift Strips India Private Limited',tx,top+6.6*factor);
-  doc.setFont('helvetica','normal');doc.setFontSize(8.5*factor);doc.setTextColor(88,90,120);
-  doc.text('Aluminium recycling for a sustainable society',tx,top+11.5*factor);
+  doc.setFont('helvetica','normal');doc.setFontSize(10*factor);doc.setTextColor(88,90,120);
+  doc.text('Aluminium recycling for a sustainable society',tx,top+12.5*factor);
   var date=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();
-  doc.setFontSize(6.5*factor);doc.setTextColor(140,145,175);
-  doc.text('ORGANIZATION CHART  ·  '+totalPeople+' PEOPLE  ·  '+date,tx,top+17*factor);
+  doc.setFontSize(7.5*factor);doc.setTextColor(140,145,175);
+  doc.text('ORGANIZATION CHART  ·  '+totalPeople+' PEOPLE  ·  '+date,tx,top+18.5*factor);
   var lx=pw-margin,legendY=top+7*factor;
   ['team','senior','head','exec'].forEach(function(t){
-    var label=TIER[t].label;doc.setFont('helvetica','normal');doc.setFontSize(6.5*factor);
+    var label=TIER[t].label;doc.setFont('helvetica','normal');doc.setFontSize(8*factor);
     var width=doc.getTextWidth(label);lx-=width;doc.setTextColor(88,90,120);doc.text(label,lx,legendY);
     lx-=3*factor;var color=hex(TIER[t].c);doc.setFillColor(color[0],color[1],color[2]);doc.circle(lx,legendY-1*factor,1*factor,'F');lx-=6*factor;
   });
   doc.setDrawColor(214,222,233);doc.setLineWidth(.25);doc.line(margin,divider,pw-margin,divider);
-  doc.setFont('helvetica','normal');doc.setFontSize(6.5*factor);doc.setTextColor(140,155,175);
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5*factor);doc.setTextColor(140,155,175);
   doc.text('Swift Strips India Private Limited · SLTT Group · Confidential · Page '+pageNo+' of '+pageCount,margin,ph-5);
   return frame;
 }
 function pdfOverviewPlan(doc,nodes,all,region){
-  var leaders=pdfOverviewNodes(nodes),chartRegion={x:region.x,y:region.y,w:region.w,h:134};
+  var leaders=pdfOverviewNodes(nodes),chartRegion={x:region.x,y:region.y,w:region.w,h:145};
   var layout=pdfLayout(doc,leaders,all,chartRegion,nodes);
   return {kind:'overview',layout:layout,nodes:leaders,region:chartRegion};
 }
 function pdfDrawOverview(doc,plan,nodes){
   var pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),margin=10;
-  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(55,61,100);doc.text('LEADERSHIP',margin,plan.region.y-3);
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(55,61,100);doc.text('LEADERSHIP',margin,plan.region.y-3);
   var chart=plan.layout.chart,scale=plan.layout.scale;
   pdfDrawChart(doc,plan.layout,plan.region.x+(plan.region.w-chart.W*scale)/2,plan.region.y+(plan.region.h-chart.H*scale)/2);
   var tableY=plan.region.y+plan.region.h+15,tableBottom=ph-14,cellH=(tableBottom-tableY)/5;
   var plant=nodes.filter(function(n){return n.id==='plant'})[0],plantCount=plant?(isPerson(plant)?1:0)+descendants(plant.id,nodes).filter(isPerson).length:0;
-  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(55,61,100);
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(55,61,100);
   doc.text('DEPARTMENTS  ·  PLANT OPERATIONS: '+plantCount+' PEOPLE',margin,tableY-3);
   var depts=nodes.filter(function(n){return n.parent==='plant'}),colW=(pw-margin*2-6)/2;
   depts.forEach(function(dept,index){
     var col=Math.floor(index/5),row=index%5,x=margin+col*(colW+6),y=tableY+row*cellH,label=dept.dept||dept.title;
     var count=(isPerson(dept)?1:0)+descendants(dept.id,nodes).filter(isPerson).length;
     doc.setFillColor(248,249,252);doc.setDrawColor(225,229,238);doc.setLineWidth(.25);doc.roundedRect(x,y,colW,cellH-2,2,2,'FD');
-    doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(48,53,82);doc.text(String(label).toUpperCase(),x+5,y+cellH*.52);
-    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(88,90,120);doc.text(String(count)+' people',x+colW-5,y+cellH*.52,{align:'right'});
+    doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(48,53,82);doc.text(String(label).toUpperCase(),x+5,y+cellH*.52);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(88,90,120);doc.text(String(count)+' people',x+colW-5,y+cellH*.52,{align:'right'});
   });
 }
 function pdfChart(fmt,all,mode){
@@ -1219,13 +1306,13 @@ async function buildPdf(fmt,all,mode){
     if(multi||index)doc.setPage(index+1);
     var region=pdfDrawFrame(doc,index+1,total,people);
     if(plan.kind==='overview'){
-      plan.region={x:region.x,y:region.y,w:region.w,h:134};
-      plan.layout=pdfLayout(doc,plan.nodes,all,{w:region.w,h:134},S.nodes);
+      plan.region={x:region.x,y:region.y,w:region.w,h:145};
+      plan.layout=pdfLayout(doc,plan.nodes,all,{w:region.w,h:145},S.nodes);
       pdfDrawOverview(doc,plan,S.nodes);
     }else{
       var layout=plan.layout;
       if(multi){
-        doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(55,61,100);doc.text(plan.title.toUpperCase(),region.x,region.y-3);
+        doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(55,61,100);doc.text(plan.title.toUpperCase(),region.x,region.y-3);
         layout=plan.layout;
         var titleExtra=region.y+4;
         layout=pdfLayout(doc,plan.layout.nodes,all,{w:region.w,h:region.h-7},S.nodes);
@@ -1243,7 +1330,7 @@ var pdfPending=null;
 function updatePdfMode(){
   var multi=$('#pdfMode').value==='multi-a3';
   $('#pdfSizeWrap').hidden=multi;
-  $('#pdfHint').textContent=multi?'A3 overview plus department pages. Long departments continue on additional pages.':'Single-page vector export. A0 is recommended for the full chart.';
+  $('#pdfHint').textContent=multi?'A3 overview plus department pages. Names target 13pt and roles 10pt; long departments continue on additional pages.':'Single-page vector export. A0 is recommended for the full chart.';
   $('#pdfWarning').hidden=true;pdfPending=null;$('#doPdf').textContent='Download PDF';
 }
 $('#pdfMode').addEventListener('change',updatePdfMode);
@@ -1282,7 +1369,11 @@ window.__ssi={pdf:pdfChart,buildPdf:buildPdf,state:S,compute:compute};
     if(!d)return;db=d;ref=db.doc('charts/org-v5');
     ref.onSnapshot(function(snap){
       if(!snap.exists)return;var v=snap.data();if(!v||!v.json||v.by===tabId)return;
-      try{var a=JSON.parse(v.json);if(Array.isArray(a)&&a.length&&JSON.stringify(a)!==snapJSON()){S.nodes=a;if(S.sel&&!byId(S.sel))S.sel=null;renderWorld();updateHeader();renderSheet();setStatus('Saved');if(S.fitted)fit(false)}}catch(e){}
+      try{
+        var a=normalizeNodes(JSON.parse(v.json)),problem=validateNodes(a);
+        if(problem)throw new Error(problem);
+        if(JSON.stringify(a)!==snapJSON()){S.nodes=a;invalidateTreeIndex();if(S.sel&&!byId(S.sel))S.sel=null;renderWorld();updateHeader();renderSheet();setStatus('Saved');if(S.fitted)fit(false)}
+      }catch(e){setStatus('Shared chart is invalid',true);toast('A shared chart update was ignored because its data is invalid')}
     },function(){});
   }).catch(function(){})}
 })();

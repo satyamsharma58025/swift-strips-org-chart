@@ -110,9 +110,9 @@ Pan/zoom: custom `#world` CSS transform; pointer events (drag, two-finger pinch)
 - Theme: the document starts with `data-theme="light"` on every load, regardless of OS or stored browser state. The toggle switches themes for the current page session only.
 
 ### 4.5 Export
-- **PDF:** `pdfChart(format, includeCollapsed, mode)` uses jsPDF vector drawing (selectable text, not a screenshot) and built-in Helvetica/Times. Single-page mode supports landscape A0–A4, centers the chart with one uniform scale, and warns before download if names fall below 8pt or roles below 7pt. Multi-page A3 starts with leadership and department counts, groups small departments together under distinct headings, and continues oversized departments without splitting cards. Export-only card sizes and word wrapping use jsPDF text metrics after fonts are ready; role/name leading is 1.25/1.3 with 8mm padding.
+- **PDF:** `pdfChart(format, includeCollapsed, mode)` uses jsPDF vector drawing (selectable text, not a screenshot) and built-in Helvetica/Times. Single-page mode supports landscape A0–A4, centers the chart with one uniform scale, and warns before download if names fall below 8pt or roles below 7pt. Multi-page A3 starts with leadership and department counts, targets at least 13pt names and 10pt roles, groups small departments together under distinct headings, and continues oversized departments without splitting cards. Export-only card sizes and word wrapping use jsPDF text metrics after fonts are ready; role/name leading is 1.25/1.3 with 8mm padding.
 - **CSV:** ID, Name, Role, Phone, Reports to, Department, Level.
-- **JSON:** `{app:'swift-strips-orgchart', v:1, nodes}`; import validates tiers and exactly one root.
+- **JSON:** `{app:'swift-strips-orgchart', v:1, nodes}`; imports validate IDs, fields, reporting links/cycles, root count, size, and hierarchy depth before applying.
 - `saveFile()` tries the artifact `downloads` capability first, then falls back to a normal `<a download>` (this is what works on Netlify/Render).
 
 ---
